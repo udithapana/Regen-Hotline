@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regen Hotline</title>
+<meta name="theme-color" content="#16213a">
+<meta name="author" content="K U S Panagoda">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --navy:#16213a; --navy2:#22305a; --green:#039949; --green-ink:#036b34; --green-bg:#dcf5e6;
+  --red:#d92d20; --red-bg:#fee4e2; --amber:#b54708; --amber-bg:#fef0c7; --blue:#175cd3; --blue-bg:#d1e9ff;
+  --purple:#6941c6; --purple-bg:#ebe9fe; --grey-bg:#f2f4f7;
+  --ink:#101828; --ink2:#475467; --mute:#98a2b3; --line:#e4e7ec; --bg:#f5f6f8; --card:#fff; --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 14px 0}
+.hrow{display:flex;align-items:center;gap:10px;max-width:1180px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand img{width:34px;height:34px;border-radius:8px;background:#fff;object-fit:contain;padding:2px}
+.brand b{display:block;font-size:16px;letter-spacing:.2px}
+.brand small{display:block;color:#b8c2d9;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibtn{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:10px;height:36px;min-width:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ibtn:hover{background:rgba(255,255,255,.18)}
+.ibtn.bell{position:relative}
+.ibtn.bell.on{color:#9ff0c2}
+.bell-dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#f79009;box-shadow:0 0 0 2px var(--navy)}
+.nbox{border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.nbox.ok{background:var(--green-bg);color:#05603a}.nbox.warn{background:var(--amber-bg);color:#7a2e0e}.nbox.bad{background:var(--red-bg);color:#912018}
+nav.tabs{display:flex;gap:4px;max-width:1180px;margin:8px auto 0;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{background:none;border:0;color:#b8c2d9;padding:9px 14px 11px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;font-weight:600}
+nav.tabs button.on{color:#fff;border-color:var(--green)}
+main{max-width:1180px;margin:0 auto;padding:14px 14px 30px}
+footer{max-width:1180px;margin:0 auto;padding:10px 14px calc(18px + env(safe-area-inset-bottom));color:var(--mute);font-size:11.5px;text-align:center}
+h2{font-size:18px;margin:4px 0 12px}
+h3{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.sec{margin-bottom:12px}
+.sec h3{display:flex;align-items:center;gap:8px}
+.sec h3 .n{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;display:grid;place-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 12px}
+label.f{display:block;font-size:12.5px;font-weight:600;color:var(--ink2)}
+label.f .req{color:var(--red)}
+.f input,.f select,.f textarea,input.in,select.in,textarea.in{display:block;width:100%;margin-top:4px;padding:10px 11px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;font-weight:400;color:var(--ink);min-height:42px}
+.f textarea,textarea.in{min-height:78px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus,.in:focus{outline:2px solid #a6e3c0;border-color:var(--green)}
+.full{grid-column:1/-1}
+.hint{font-size:12px;color:var(--ink2);font-weight:400;margin-top:4px}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--grey-bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;min-height:42px}
+.btn.pri{background:var(--green);color:#fff}
+.btn.pri:hover{background:var(--green-ink)}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.wa{background:#25d366;color:#06361b}
+.btn.out{background:#fff;border:1px solid #d0d5dd}
+.btn.red{background:var(--red-bg);color:var(--red)}
+.btn.sm{padding:6px 11px;min-height:34px;font-size:13.5px}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--grey-bg);color:var(--ink2);white-space:nowrap}
+.p-P1{background:var(--red);color:#fff}.p-P2{background:var(--amber-bg);color:var(--amber)}.p-P3{background:var(--blue-bg);color:var(--blue)}.p-Low{background:var(--grey-bg);color:var(--ink2)}
+.s-New{background:var(--purple-bg);color:var(--purple)}.s-Assigned{background:var(--blue-bg);color:var(--blue)}.s-Resolved,.s-Closed{background:var(--green-bg);color:var(--green-ink)}
+.s-Waiting{background:var(--amber-bg);color:var(--amber)}
+.f-OVERDUE{background:var(--red-bg);color:var(--red)}.f-FOLLOW{background:var(--amber-bg);color:var(--amber)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13.5px;white-space:nowrap;cursor:pointer;color:var(--ink2)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip .c{display:inline-block;margin-left:6px;font-size:12px;opacity:.8}
+.chip.warn .c{color:var(--red);opacity:1;font-weight:800}
+.chip.on.warn .c{color:#ffb4ab}
+.tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tools .in{margin:0;flex:1;min-width:180px}
+.tools select.in{flex:0 0 auto;width:auto}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.job{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 16px;cursor:pointer;overflow:hidden}
+.job:hover{border-color:#b9c0cc}
+.job::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line)}
+.job.k-od::before{background:var(--red)}.job.k-fu::before{background:#f79009}.job.k-ok::before{background:var(--blue)}.job.k-done::before{background:var(--green)}.job.k-new::before{background:var(--purple)}
+.job .t{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--ink2)}
+.job .ref{font-weight:800;color:var(--ink);font-size:13px}
+.job .cu{font-weight:700;font-size:15.5px;margin:5px 0 2px}
+.job .d{color:var(--ink2);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.job .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--ink2);align-items:center}
+.job .b b{color:var(--ink)}
+.od{color:var(--red);font-weight:700}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+/* suggestions */
+.sug{position:relative}
+.sugbox{position:absolute;z-index:15;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid #d0d5dd;border-radius:10px;box-shadow:0 10px 30px rgba(16,24,40,.15);overflow:hidden;max-height:300px;overflow-y:auto}
+.sugbox button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--grey-bg)}
+.sugbox button:hover,.sugbox button:focus{background:var(--green-bg)}
+.sugbox small{display:block;color:var(--ink2);font-size:12px}
+.warnbox{background:var(--amber-bg);color:#7a2e0e;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.okbox{background:var(--green-bg);color:#05603a;border-radius:10px;padding:10px 12px;font-size:13.5px}
+.target{background:var(--blue-bg);color:#1849a9;border-radius:10px;padding:9px 12px;font-size:13.5px;font-weight:600}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(16,24,40,.5);z-index:40;display:flex;justify-content:flex-end}
+.sheet{background:var(--bg);width:min(760px,100%);height:100%;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.2);animation:slide .18s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:.5}to{transform:none;opacity:1}}
+.shead{position:sticky;top:0;z-index:3;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px}
+.shead .ref{font-weight:800;font-size:17px}
+.sbody{padding:14px}
+.dl{display:grid;grid-template-columns:140px 1fr;gap:6px 10px;font-size:14px}
+.dl dt{color:var(--ink2)}
+.dl dd{margin:0;word-break:break-word}
+.qa{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.dialog{position:fixed;inset:0;background:rgba(16,24,40,.55);z-index:60;display:grid;place-items:center;padding:14px}
+.dialog .card{width:min(520px,100%);max-height:92vh;overflow-y:auto}
+details.more{margin-top:10px}
+details.more summary{cursor:pointer;font-weight:700;color:var(--ink2);padding:6px 0}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 12px 18px;border-left:2px solid var(--line);margin-left:6px}
+.tl li::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--green)}
+.tl .w{font-size:12px;color:var(--ink2)}
+.tl .a{font-weight:700;font-size:13.5px}
+.tl .x{font-size:13.5px;white-space:pre-wrap;word-break:break-word}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;cursor:pointer}
+.kpi .v{font-size:26px;font-weight:800;line-height:1.1}
+.kpi .l{font-size:12.5px;color:var(--ink2);font-weight:600}
+.kpi.red .v{color:var(--red)}.kpi.amb .v{color:var(--amber)}.kpi.grn .v{color:var(--green-ink)}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(110px,190px) 1fr minmax(52px,auto);gap:8px;align-items:center;font-size:13px}
+.bar .tr{background:var(--grey-bg);border-radius:6px;height:16px;overflow:hidden}
+.bar .fl{background:var(--navy2);height:100%;border-radius:6px}
+.bar .fl.r{background:var(--red)}
+.bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .vv{text-align:right;font-weight:700;white-space:nowrap}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;z-index:90;max-width:92vw;font-size:14px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast.err{background:var(--red)}
+#busy{position:fixed;inset:0;z-index:80;background:rgba(255,255,255,.55);display:none;place-items:center}
+#busy div{width:38px;height:38px;border:4px solid var(--green-bg);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.login{max-width:400px;margin:40px auto}
+.login .logo{display:block;width:120px;margin:0 auto 10px}
+.menu{position:absolute;right:14px;top:calc(52px + env(safe-area-inset-top));background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.25);min-width:230px;overflow:hidden;z-index:30}
+.menu button{display:block;width:100%;text-align:left;padding:12px 14px;border:0;background:#fff;cursor:pointer;border-bottom:1px solid var(--grey-bg)}
+.menu button:hover{background:var(--grey-bg)}
+.menu .who{padding:12px 14px;background:var(--grey-bg);font-size:13px}
+.done{text-align:center;padding:26px 16px}
+.done .big{font-size:24px;font-weight:800;margin:6px 0}
+.cust{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.cust .card{cursor:pointer}
+.small{font-size:12.5px;color:var(--ink2)}
+.checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.checks label{border:1px solid #d0d5dd;border-radius:999px;padding:6px 11px;font-size:13.5px;cursor:pointer;background:#fff;font-weight:600}
+.checks input{display:inline-block;width:auto;min-height:0;margin:0 5px 0 0;vertical-align:-2px}
+@media (max-width:600px){
+  .list{grid-template-columns:1fr}
+  .dl{grid-template-columns:110px 1fr}
+  .brand small{max-width:170px}
+  .tools select.in{flex:1 1 140px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="busy"><div></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ====== CONFIG ======
+// Paste the Apps Script web app /exec URL here after you deploy Code.gs (it can also be entered on the sign-in screen).
+const API_URL_DEFAULT = 'PASTE_YOUR_WEB_APP_URL_HERE';
+const APP_VERSION = '1.0';
+// localStorage keys — this app's own keys only (several apps share udithapana.github.io)
+const LS = { api: 'rhl_api', auth: 'rhl_auth', name: 'rhl_name', push: 'rhl_push' };
+const CLOSED = ['Resolved', 'Closed'];
+const DJ_PRIORITIES = ['Very Urgent', 'Urgent', 'High', 'Normal', 'Low'];
+const DJ_DELIVERABLES = ['Roof layout', 'SLD', 'Structure', 'BOQ', 'Proposal', 'Yield report'];
+const DJ_PROJECT_TYPES = ['Domestic on-grid', 'Domestic hybrid', 'Commercial', 'Industrial', 'Ground mount', 'Other'];
+
+const S = { api: '', token: '', me: null, staff: [], lists: {}, hours: {}, jobs: [], customers: [], design: false,
+  tab: '', scope: '', q: '', statusF: '', showClosed: false, sort: 'urgent', openRef: null, draft: null, created: null };
+
+// ====== UTIL ======
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eq = (a, b) => !!a && !!b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } };
+function fmt(d, withYear) {
+  if (!d) return '';
+  const x = new Date(d); if (isNaN(x)) return String(d);
+  return x.toLocaleString('en-GB', { timeZone: 'Asia/Colombo', day: 'numeric', month: 'short', year: withYear ? 'numeric' : undefined, hour: 'numeric', minute: '2-digit', hour12: true });
+}
+function fmtDay(s) {
+  if (!s) return '';
+  const x = new Date(String(s).length === 10 ? s + 'T00:00:00+05:30' : s);
+  return isNaN(x) ? String(s) : x.toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo', day: 'numeric', month: 'short', year: 'numeric' });
+}
+function slNow() { // parts of current Sri Lanka date/time
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value;
+  return { day: g('year') + '-' + g('month') + '-' + g('day'), time: (g('hour') === '24' ? '00' : g('hour')) + ':' + g('minute') };
+}
+function rel(d) {
+  const ms = new Date(d).getTime() - Date.now(), a = Math.abs(ms);
+  const t = a < 36e5 ? Math.round(a / 6e4) + ' min' : a < 864e5 ? Math.round(a / 36e5) + ' h' : Math.round(a / 864e5) + ' d';
+  return ms >= 0 ? 'in ' + t : t + ' ago';
+}
+function waNum(s) {
+  let d = String(s || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length === 9) d = '94' + d; else if (d.length === 10 && d[0] === '0') d = '94' + d.slice(1);
+  return d;
+}
+const waLink = (num, text) => 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, err ? 6000 : 3000);
+}
+function busy(on) { $('#busy').style.display = on ? 'grid' : 'none'; }
+function prioClass(p) { return 'p-' + String(p || '').split(' ')[0]; }
+function statClass(s) { s = String(s || ''); return /^Waiting/.test(s) ? 's-Waiting' : 's-' + s.replace(/\s.*/, ''); }
+function flagOf(j) {
+  if (CLOSED.includes(j.status)) return '';
+  if (j.targetBy && !j.respondedAt && Date.now() > new Date(j.targetBy).getTime()) return 'OVERDUE';
+  if (j.followUp && slNow().day > j.followUp) return 'FOLLOW-UP DUE';
+  return 'ON TRACK';
+}
+const isOpen = j => !CLOSED.includes(j.status);
+const staffBy = n => S.staff.find(s => eq(s.name, n));
+function canEdit(j) {
+  const me = S.me;
+  if (me.role === 'hotline' || me.role === 'head') return true;
+  if ([j.owner, j.me, j.oppMe, j.receivedBy].some(n => eq(n, me.name))) return true;
+  return !!j.dept && me.depts.includes(j.dept);
+}
+const isSales = () => S.me.depts.includes('Sales / Marketing');
+function opts(list, sel, blank) {
+  return (blank !== undefined ? `<option value="">${esc(blank)}</option>` : '') +
+    list.map(v => `<option ${String(v) === String(sel) ? 'selected' : ''}>${esc(v)}</option>`).join('') +
+    (sel && !list.includes(sel) ? `<option selected>${esc(sel)}</option>` : '');
+}
+
+// ====== API ======
+async function call(action, body) {
+  if (!S.api || /PASTE_/.test(S.api)) throw new Error('Set the server (web app) URL first');
+  const res = await fetch(S.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: S.token }, body || {})) });
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('Server did not answer — check your connection'); }
+  if (!j.ok) {
+    if (/sign in again/i.test(j.error) && action !== 'login') { signOut(true); }
+    throw new Error(j.error);
+  }
+  return j.data;
+}
+async function act(fn, okMsg) {
+  busy(true);
+  try { const r = await fn(); if (okMsg) toast(okMsg); return r; }
+  catch (e) { toast(e.message, true); throw e; }
+  finally { busy(false); }
+}
+function mergeJob(job) {
+  const i = S.jobs.findIndex(x => x.ref === job.ref);
+  if (i >= 0) S.jobs[i] = job; else S.jobs.unshift(job);
+}
+
+// ====== START ======
+async function start() {
+  S.api = lsGet(LS.api) || API_URL_DEFAULT;
+  S.token = lsGet(LS.auth) || '';
+  if (!S.token) return renderLogin();
+  try { await act(boot); }
+  catch (e) { if (!S.token) return; $('#app').innerHTML = `<main><div class="card empty">Could not load: ${esc(e.message)}<br><br><button class="btn pri" onclick="start()">Try again</button> <button class="btn out" onclick="signOut()">Sign out</button></div></main>`; }
+}
+async function boot() {
+  const d = await call('boot');
+  Object.assign(S, { me: d.me, staff: d.staff, lists: d.lists, hours: d.hours, jobs: d.jobs, customers: d.customers, design: d.design });
+  if (!S.tab) {
+    S.tab = tabsFor()[0][0];
+    S.scope = defaultScope();
+  }
+  render();
+  if (!PUSH.done) initPush();
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (/^RR-/.test(h) && S.jobs.some(j => j.ref === h)) openJob(h);
+}
+function signOut(silent) {
+  lsSet(LS.auth, null); S.token = ''; S.me = null; S.tab = ''; PUSH.done = null; PUSH.state = 'unknown';
+  if (!silent) renderLogin(); else setTimeout(renderLogin, 0);
+}
+let pollT;
+function poll() {
+  clearInterval(pollT);
+  pollT = setInterval(async () => {
+    if (document.hidden || !S.token || $('.dialog') || $('#busy').style.display === 'grid') return;
+    try {
+      const d = await call('jobs');
+      S.jobs = d.jobs;
+      if (!S.openRef && !document.activeElement.closest('form')) renderView();
+    } catch (e) { /* keep last data */ }
+  }, 60000);
+}
+
+// ====== LOGIN ======
+async function renderLogin() {
+  const api = S.api && !/PASTE_/.test(S.api) ? S.api : '';
+  $('#app').innerHTML = `
+  <main><div class="login card">
+    <img class="logo" src="regen-logo.png" alt="Regen">
+    <h2 style="text-align:center;margin-bottom:2px">Regen Hotline</h2>
+    <p class="small" style="text-align:center;margin-top:0">Customer support & follow-up system</p>
+    <form id="lf">
+      <label class="f">Your name<select id="ln" required><option value="">Loading…</option></select></label>
+      <label class="f" style="margin-top:10px">PIN<input id="lp" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="4–6 digits"></label>
+      <button class="btn pri" style="width:100%;margin-top:14px">Sign in</button>
+      <details class="more" ${api ? '' : 'open'}><summary>Server link</summary>
+        <label class="f">Web app URL<input id="la" value="${esc(api)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <button type="button" class="btn out sm" style="margin-top:8px" id="lsv">Save & reload names</button>
+      </details>
+    </form>
+    <p class="small" style="text-align:center;margin-top:14px">Ask Hotline or Head of Support for your PIN.</p>
+  </div></main>${footerHtml()}`;
+  const loadNames = async () => {
+    const sel = $('#ln');
+    try {
+      const names = await call('names');
+      const last = lsGet(LS.name);
+      sel.innerHTML = '<option value="">Choose your name</option>' + names.map(n => `<option ${n === last ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    } catch (e) { sel.innerHTML = `<option value="">${esc(e.message)}</option>`; }
+  };
+  $('#lsv').onclick = () => { S.api = $('#la').value.trim(); lsSet(LS.api, S.api); loadNames(); };
+  $('#lf').onsubmit = async ev => {
+    ev.preventDefault();
+    const name = $('#ln').value, pin = $('#lp').value.trim();
+    if (!name) return toast('Choose your name', true);
+    try {
+      const d = await act(() => call('login', { name, pin }));
+      S.token = d.token; lsSet(LS.auth, d.token); lsSet(LS.name, name);
+      S.tab = ''; await act(boot); poll();
+    } catch (e) { /* toast shown */ }
+  };
+  loadNames();
+}
+const footerHtml = () => `<footer>© ${new Date().getFullYear()} Regen Renewables (Pvt) Ltd. All rights reserved. Confidential — for internal use of Regen Renewables (Pvt) Ltd. only.<br>Developed by K U S Panagoda · v${APP_VERSION}</footer>`;
+
+// ====== SHELL ======
+function interfaceName() {
+  const m = S.me;
+  if (m.role === 'hotline') return 'Hotline desk';
+  if (m.role === 'head') return 'Head of Support & Management';
+  return m.depts.filter(d => d !== 'Hotline').join(' · ') || m.roleLabel;
+}
+function tabsFor() {
+  const m = S.me;
+  if (m.role === 'hotline') return [['new', '＋ New job'], ['jobs', 'Jobs'], ['dash', 'Dashboard'], ['cust', 'Customers']];
+  if (m.role === 'head') return [['jobs', 'Jobs'], ['dash', 'Dashboard'], ['new', '＋ New job'], ['cust', 'Customers']];
+  if (isSales()) return [['jobs', 'My work'], ['new', '＋ New job'], ['cust', 'Customers'], ['dash', 'Dashboard']];
+  return [['jobs', 'My work'], ['new', '＋ New job'], ['dash', 'Dashboard']];
+}
+function defaultScope() {
+  const m = S.me;
+  if (m.role === 'hotline') return 'attention';
+  if (m.role === 'head') return 'attention';
+  return 'mine';
+}
+function render() {
+  $('#app').innerHTML = `
+  <header>
+    <div class="hrow">
+      <div class="brand"><img src="regen-logo.png" alt=""><div><b>Regen Hotline</b><small>${esc(S.me.name)} · ${esc(interfaceName())}</small></div></div>
+      <button class="ibtn bell" id="bl" title="Notifications" aria-label="Notifications">🔔<i class="bell-dot" id="bd" style="display:none"></i></button>
+      <button class="ibtn" id="rf" title="Refresh">⟳</button>
+      <button class="ibtn" id="mn" title="Menu">☰</button>
+    </div>
+    <nav class="tabs">${tabsFor().map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>
+  </header>
+  <main id="view"></main>${footerHtml()}`;
+  $$('nav.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; if (S.tab === 'new' && !S.draft) S.created = null; render(); window.scrollTo(0, 0); });
+  $('#rf').onclick = () => act(boot, 'Updated');
+  $('#mn').onclick = toggleMenu;
+  $('#bl').onclick = openNotify;
+  setBell();
+  renderView();
+}
+function renderView() {
+  const v = $('#view'); if (!v) return;
+  if (S.tab === 'new') return renderNew(v);
+  if (S.tab === 'dash') return renderDash(v);
+  if (S.tab === 'cust') return renderCust(v);
+  return renderJobs(v);
+}
+function toggleMenu() {
+  const old = $('.menu'); if (old) return old.remove();
+  const m = document.createElement('div');
+  m.className = 'menu';
+  m.innerHTML = `<div class="who"><b>${esc(S.me.name)}</b><br>${esc(S.me.depts.join(', ') || S.me.roleLabel)}</div>
+    <button data-a="alerts">🔔 Phone notifications</button><button data-a="pin">🔑 Change PIN</button>
+    <button data-a="sheet">📄 About this app</button><button data-a="out">↩ Sign out</button>`;
+  $('header').appendChild(m);
+  m.onclick = e => {
+    const a = e.target.dataset.a; if (!a) return;
+    m.remove();
+    if (a === 'out') signOut();
+    if (a === 'pin') pinDialog();
+    if (a === 'alerts') openNotify();
+    if (a === 'sheet') dialog(`<h3>Regen Hotline</h3><p class="small">Every customer call, WhatsApp, email or walk-in is recorded here as a job with a reference number. Hotline assigns it to a department and owner; the owner, their department and the account ME update it until it is closed. Jobs can be handed to another department (e.g. Service → Procurement for parts) and the full history is kept.</p>
+      <p class="small"><b>Response targets</b> (from assignment): ${Object.entries(S.hours).map(([p, h]) => esc(p) + ' ' + (h % 24 === 0 ? h / 24 + ' day' + (h === 24 ? '' : 's') : h + ' h')).join(' · ')}.<br>A job is <b class="od">OVERDUE</b> when the owner has not responded by then, and <b>FOLLOW-UP DUE</b> when the next follow-up date has passed.</p>
+      <p class="small">The Google Sheet "Support Register" is the official management record.</p><div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button></div>`);
+  };
+  setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target) && ev.target.id !== 'mn') { m.remove(); } document.removeEventListener('click', off); }), 0);
+}
+function dialog(html, onMount) {
+  const d = document.createElement('div');
+  d.className = 'dialog';
+  d.innerHTML = `<div class="card">${html}</div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.remove(); });
+  if (onMount) onMount(d);
+  return d;
+}
+function pinDialog() {
+  dialog(`<h3>Change PIN</h3><form id="pf"><label class="f">Current PIN<input id="p0" type="password" inputmode="numeric" required></label>
+    <label class="f" style="margin-top:8px">New PIN (4–6 digits)<input id="p1" type="password" inputmode="numeric" pattern="\\d{4,6}" required></label>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`, d => {
+    $('#pf', d).onsubmit = async ev => {
+      ev.preventDefault();
+      try { const r = await act(() => call('changePin', { oldPin: $('#p0', d).value, newPin: $('#p1', d).value }), 'PIN changed'); S.token = r.token; lsSet(LS.auth, r.token); d.remove(); } catch (e) { }
+    };
+  });
+}
+// ====== PHONE NOTIFICATIONS (Firebase Cloud Messaging) ======
+const FB_VER = '10.12.2';
+const PUSH = { cfg: null, token: '', state: 'unknown', err: '', done: null };   // unsupported | blocked | off | on | unready | error | unknown
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+function loadScript(src) {
+  return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('Could not load ' + src.split('/').pop() + ' — check your internet connection')); document.head.appendChild(el); });
+}
+let fbP;
+async function fbMessaging() {
+  if (!fbP) fbP = (async () => {
+    await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-messaging-compat.js`);
+    if (!(await firebase.messaging.isSupported())) throw new Error('This browser cannot receive app notifications');
+    const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(PUSH.cfg.config);
+    return firebase.messaging(app);
+  })().catch(e => { fbP = null; throw e; });
+  return fbP;
+}
+async function pushToken() {
+  const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+  await navigator.serviceWorker.ready;
+  const m = await fbMessaging();
+  const t = await m.getToken({ vapidKey: PUSH.cfg.vapid, serviceWorkerRegistration: reg });
+  if (!t) throw new Error('No notification token from Google');
+  return t;
+}
+function setBell() {
+  const dot = $('#bd'), b = $('#bl'); if (!dot || !b) return;
+  dot.style.display = ['off', 'blocked', 'error'].includes(PUSH.state) ? 'block' : 'none';
+  b.classList.toggle('on', PUSH.state === 'on');
+}
+function pushErrorText(m) {
+  m = String(m || '');
+  if (/unknown action/i.test(m)) return 'The server is still running old code. In Apps Script: Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy. Then reopen the app.';
+  if (/failed to fetch|network|load failed/i.test(m)) return 'No internet connection, or the server could not be reached. Check the connection and try again.';
+  return m;
+}
+function deviceName() {
+  const ua = navigator.userAgent;
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Device';
+  return os + (isStandalone() ? ' · installed app' : ' · browser') + ' · ' + new Date().toLocaleDateString('en-GB');
+}
+function initPush() { PUSH.done = initPushRun().finally(() => { setBell(); if ($('#pushPanel')) openNotify(); }); return PUSH.done; }
+async function initPushRun() {
+  PUSH.state = 'unknown'; PUSH.err = '';
+  if (!pushSupported()) { PUSH.state = 'unsupported'; return; }
+  try { PUSH.cfg = await withTimeout(call('pushConfig'), 20000, 'The server did not answer'); }
+  catch (e) { PUSH.state = 'error'; PUSH.err = pushErrorText(e.message); return; }
+  if (!PUSH.cfg.ready) { PUSH.state = 'unready'; return; }
+  if (Notification.permission === 'denied') { PUSH.state = 'blocked'; return; }
+  if (Notification.permission !== 'granted') { PUSH.state = 'off'; return; }
+  // already allowed: keep this phone's token fresh on the server
+  try {
+    const t = await withTimeout(pushToken(), 25000, 'Google did not answer in time');
+    if (t !== lsGet(LS.push) || !PUSH.cfg.devices) { await call('pushRegister', { token_fcm: t, device: deviceName() }); lsSet(LS.push, t); }
+    PUSH.token = t; PUSH.state = 'on';
+  } catch (e) { PUSH.state = 'off'; PUSH.err = pushErrorText(e.message); }
+  clearShownNotifications();
+}
+async function clearShownNotifications() {
+  try { const reg = await navigator.serviceWorker.getRegistration('./'); if (reg) (await reg.getNotifications()).forEach(n => n.close()); } catch (e) { }
+  try { if (navigator.clearAppBadge) await navigator.clearAppBadge(); } catch (e) { }
+}
+function notifyWho() {
+  const m = S.me;
+  if (m.role === 'head') return 'overdue P1 jobs, comments and updates on jobs you are part of, and the morning summary';
+  if (m.role === 'hotline') return 'overdue jobs, jobs that are closed, updates on calls you took, and the morning summary';
+  return 'jobs assigned or handed to you, “respond soon” and overdue reminders, updates on your jobs and accounts, design status changes, and a morning count of your open jobs';
+}
+function openNotify() {
+  const old = $('#pushDlg'); if (old) old.closest('.dialog').remove();
+  const st = PUSH.state;
+  const msg = {
+    on: `<div class="nbox ok">🔔 Notifications are <b>on</b> for this ${isStandalone() ? 'app' : 'browser'}.</div>`,
+    off: `<div class="nbox warn">🔕 Notifications are <b>off</b> on this phone.</div>`,
+    blocked: `<div class="nbox bad">🔕 Notifications are <b>blocked</b> for this site.</div><p class="small">Allow them: Chrome ⋮ → Settings → Site settings → Notifications → udithapana.github.io → Allow. Then open this again.</p>`,
+    unready: `<div class="nbox warn">Phone notifications aren't set up on the server yet.</div><p class="small">${S.me.role === 'head' || S.me.depts.includes('Design') ? 'Follow “Phone notifications” in the README (Firebase).' : 'Ask K U S Panagoda to finish the notification setup.'}</p>`,
+    unsupported: `<div class="nbox warn">This browser can't receive app notifications.</div><p class="small">Use Chrome on Android, or on iPhone add the app to the Home Screen first (iOS 16.4 or newer).</p>`,
+    error: `<div class="nbox bad">⚠ Couldn't check notifications.</div><p class="small">${esc(PUSH.err)}</p>`,
+    unknown: `<div class="nbox warn">Checking…</div>`
+  }[st];
+  dialog(`<h3 id="pushDlg">Phone notifications</h3>
+    <p class="small" style="margin-top:0">A pop-up on your phone and a badge on the Regen Hotline icon until you open it. Tapping it opens the job.</p>
+    ${msg}
+    <p class="small">You'll be notified about ${notifyWho()}. New jobs and overdue jobs also come by email.</p>
+    ${!isStandalone() && st !== 'unsupported' ? '<p class="small">Tip: install the app (Chrome ⋮ → Install app / Add to Home screen) so notifications show as “Regen Hotline”.</p>' : ''}
+    ${st === 'off' && PUSH.err ? `<p class="small">Last problem: ${esc(PUSH.err)}</p>` : ''}
+    <div class="row" style="margin-top:10px">
+      ${st === 'off' ? '<button class="btn pri" id="pushOn">Turn on notifications</button>' : ''}
+      ${st === 'error' || (st === 'off' && PUSH.err) ? '<button class="btn out" id="pushRetry">Try again</button>' : ''}
+      ${st === 'on' ? '<button class="btn pri" id="pushTest">Send me a test</button><button class="btn out" id="pushOff">Turn off on this phone</button>' : ''}
+      <span class="sp"></span><button class="btn out" data-close>Close</button>
+    </div>`, d => {
+    const btn = (id, fn) => { const b = $('#' + id, d); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } finally { b.disabled = false; } }; };
+    btn('pushRetry', async () => { d.remove(); PUSH.state = 'unknown'; openNotify(); await initPush(); });
+    btn('pushOn', async () => {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { PUSH.state = perm === 'denied' ? 'blocked' : 'off'; setBell(); d.remove(); openNotify(); return; }
+      let t;
+      try { t = await withTimeout(pushToken(), 25000, 'Google did not answer in time — check the internet connection'); }
+      catch (err) { PUSH.err = pushErrorText(err.message); d.remove(); openNotify(); throw err; }
+      await call('pushRegister', { token_fcm: t, device: deviceName() }); lsSet(LS.push, t);
+      PUSH.token = t; PUSH.state = 'on'; PUSH.err = ''; setBell(); d.remove(); openNotify(); toast('Notifications turned on');
+    });
+    btn('pushTest', async () => { await call('pushTest'); toast('Test sent — close the app to see it'); });
+    btn('pushOff', async () => {
+      const t = PUSH.token || lsGet(LS.push);
+      if (t) await call('pushUnregister', { token_fcm: t });
+      try { (await fbMessaging()).deleteToken(); } catch (err) { }
+      lsSet(LS.push, null); PUSH.token = ''; PUSH.state = 'off'; setBell(); d.remove(); openNotify(); toast('Notifications turned off on this phone');
+    });
+  });
+}
+
+// ====== NEW JOB ======
+function blankDraft() {
+  const n = slNow();
+  return { channel: S.me.role === 'hotline' ? 'Hotline' : '', dateRec: n.day, timeRec: n.time, receivedBy: S.me.name, customer: '', contact: '', mobile: '', email: '', site: '',
+    existing: '', me: '', category: '', priority: '', desc: '', equipment: '', dept: '', owner: '', opp: '', oppType: '', oppMe: '', oppValue: '', nextAction: '', followUp: '' };
+}
+function ownersFor(dept) {
+  return S.staff.filter(s => !dept || s.depts.includes(dept)).map(s => s.name);
+}
+function renderNew(v) {
+  if (S.created) return renderCreated(v);
+  const d = S.draft || (S.draft = blankDraft());
+  const L = S.lists;
+  const meList = L['ME / Owner'] || [];
+  v.innerHTML = `
+  <form id="nf" autocomplete="off">
+    <div class="card sec"><h3><span class="n">1</span>Call details</h3>
+      <div class="grid">
+        <label class="f">Channel <span class="req">*</span><select name="channel" required>${opts(L.Channel, d.channel, 'Choose')}</select></label>
+        <label class="f">Date received<input type="date" name="dateRec" value="${esc(d.dateRec)}"></label>
+        <label class="f">Time received<input type="time" name="timeRec" value="${esc(d.timeRec)}"></label>
+        <label class="f">Received by<select name="receivedBy">${opts(S.staff.map(s => s.name), d.receivedBy)}</select></label>
+      </div></div>
+    <div class="card sec"><h3><span class="n">2</span>Customer</h3>
+      <div class="grid">
+        <label class="f sug">Customer / company <span class="req">*</span><input name="customer" required value="${esc(d.customer)}" placeholder="Type name — matches appear"></label>
+        <label class="f sug">Mobile <span class="req">*</span><input name="mobile" type="tel" inputmode="tel" value="${esc(d.mobile)}" placeholder="07X XXX XXXX"></label>
+        <label class="f">Contact person<input name="contact" value="${esc(d.contact)}"></label>
+        <label class="f">Email<input name="email" inputmode="email" value="${esc(d.email)}"></label>
+        <label class="f">Site / location<input name="site" value="${esc(d.site)}"></label>
+        <label class="f">Existing customer?<select name="existing">${opts(L['Yes / No'], d.existing, '—')}</select></label>
+        <label class="f">Account / ME<select name="me">${opts(meList, d.me, '—')}</select></label>
+      </div>
+      <div id="dupe"></div></div>
+    <div class="card sec"><h3><span class="n">3</span>Request</h3>
+      <div class="grid">
+        <label class="f">Category <span class="req">*</span><select name="category" required>${opts(L.Category, d.category, 'Choose')}</select></label>
+        <label class="f">Priority <span class="req">*</span><select name="priority" required>${opts(L.Priority, d.priority, 'Choose')}</select></label>
+        <label class="f full">Request / problem description <span class="req">*</span><textarea name="desc" required placeholder="What did the customer say? Error codes, since when, what is affected…">${esc(d.desc)}</textarea></label>
+        <label class="f">Equipment / system<input name="equipment" value="${esc(d.equipment)}" placeholder="e.g. Huawei 10 kW inverter, BESS, PFR"></label>
+      </div></div>
+    <div class="card sec"><h3><span class="n">4</span>Assign</h3>
+      <div class="grid">
+        <label class="f">Department<select name="dept">${opts(L.Department, d.dept, 'Assign later')}</select></label>
+        <label class="f">Owner<select name="owner">${opts(ownersFor(d.dept), d.owner, d.dept ? 'Choose owner' : '—')}</select></label>
+        <div class="full" id="tgt"></div>
+      </div>
+      <details class="more" ${d.opp === 'Yes' ? 'open' : ''}><summary>Sales opportunity & follow-up (optional)</summary>
+        <div class="grid" style="margin-top:6px">
+          <label class="f">Opportunity?<select name="opp">${opts(L['Yes / No'], d.opp, '—')}</select></label>
+          <label class="f">Opportunity type<select name="oppType">${opts(L['Opportunity Type'], d.oppType, '—')}</select></label>
+          <label class="f">Opportunity ME<select name="oppMe">${opts(meList, d.oppMe, '—')}</select></label>
+          <label class="f">Estimated value (LKR)<input name="oppValue" inputmode="numeric" value="${esc(d.oppValue)}"></label>
+          <label class="f">Next action<input name="nextAction" value="${esc(d.nextAction)}"></label>
+          <label class="f">Next follow-up date<input type="date" name="followUp" value="${esc(d.followUp)}"></label>
+        </div></details>
+    </div>
+    <div class="row"><button type="button" class="btn out" id="clr">Clear form</button><span class="sp"></span><button class="btn pri" style="min-width:180px">Create job</button></div>
+  </form>`;
+  const f = $('#nf');
+  const save = () => { new FormData(f).forEach((val, k) => { d[k] = String(val); }); };
+  f.addEventListener('input', save);
+  f.addEventListener('change', e => {
+    save();
+    if (e.target.name === 'dept') { d.owner = ''; f.owner.innerHTML = opts(ownersFor(d.dept), '', d.dept ? 'Choose owner' : '—'); }
+    if (e.target.name === 'owner' && d.owner && !d.dept) { const s = staffBy(d.owner); d.dept = (s && s.depts.find(x => x !== 'Hotline')) || ''; f.dept.value = d.dept; f.owner.innerHTML = opts(ownersFor(d.dept), d.owner, 'Choose owner'); }
+    if (e.target.name === 'opp' && d.opp === 'Yes' && !d.oppMe && d.me) { d.oppMe = d.me; f.oppMe.value = d.me; }
+    showTarget(); dupeCheck();
+  });
+  $('#clr').onclick = () => { S.draft = blankDraft(); renderNew(v); };
+  suggest(f.customer, 'name', d, f); suggest(f.mobile, 'mobile', d, f);
+  showTarget(); dupeCheck();
+  f.onsubmit = async ev => {
+    ev.preventDefault(); save();
+    if (!d.mobile && !d.contact) return toast('Give a mobile number or contact person', true);
+    if (d.dept && !d.owner) return toast('Choose the owner for ' + d.dept + ', or set Department to "Assign later"', true);
+    try {
+      const r = await act(() => call('create', { job: d }));
+      mergeJob(r.job);
+      upsertCustLocal(r.job);
+      S.created = r; S.draft = null; renderNew(v); window.scrollTo(0, 0);
+    } catch (e) { }
+  };
+  function showTarget() {
+    const el = $('#tgt'); if (!el) return;
+    if (d.owner && d.priority) {
+      const h = S.hours[d.priority] || 24;
+      el.innerHTML = `<div class="target">${esc(d.owner)} must respond by ${esc(fmt(Date.now() + h * 36e5))} (${esc(d.priority)}: ${h % 24 === 0 ? h / 24 + ' day' + (h === 24 ? '' : 's') : h + ' hours'})</div>`;
+    } else el.innerHTML = d.owner ? '' : '<div class="hint">Leave unassigned to save the call first — it will show under "Not assigned".</div>';
+  }
+  function dupeCheck() {
+    const el = $('#dupe'); if (!el) return;
+    const m = waNum(d.mobile).slice(-9);
+    const hits = S.jobs.filter(j => isOpen(j) && ((m.length === 9 && waNum(j.mobile).slice(-9) === m) || (d.customer.length > 3 && eq(j.customer, d.customer))));
+    el.innerHTML = hits.length ? `<div class="warnbox">⚠ This customer already has ${hits.length} open job${hits.length > 1 ? 's' : ''}: ${hits.slice(0, 4).map(j => `<a href="#" data-ref="${esc(j.ref)}">${esc(j.ref)}</a> (${esc(j.status)}, ${esc(j.owner || 'unassigned')})`).join(', ')}. Add a comment there instead if it is the same issue.</div>` : '';
+    $$('a[data-ref]', el).forEach(a => a.onclick = e => { e.preventDefault(); openJob(a.dataset.ref); });
+  }
+}
+function custPool() {
+  const map = new Map();
+  const add = c => { const k = waNum(c.mobile).slice(-9) || String(c.customer).toLowerCase(); if (!k || map.has(k)) return; map.set(k, c); };
+  S.customers.forEach(add);
+  S.jobs.slice().sort((a, b) => String(b.createdAt || b.dateRec).localeCompare(String(a.createdAt || a.dateRec)))
+    .forEach(j => add({ customer: j.customer, contact: j.contact, mobile: j.mobile, email: j.email, site: j.site, me: j.me }));
+  return [...map.values()];
+}
+function upsertCustLocal(j) {
+  const k = waNum(j.mobile).slice(-9);
+  const i = S.customers.findIndex(c => (k && waNum(c.mobile).slice(-9) === k) || eq(c.customer, j.customer));
+  const c = { customer: j.customer, contact: j.contact, mobile: j.mobile, email: j.email, site: j.site, me: j.me, lastRef: j.ref };
+  if (i >= 0) S.customers[i] = Object.assign(S.customers[i], c); else S.customers.push(c);
+}
+function suggest(input, mode, d, f) {
+  const wrap = input.closest('.sug');
+  let box = null;
+  const close = () => { if (box) { box.remove(); box = null; } };
+  input.addEventListener('input', () => {
+    close();
+    const q = input.value.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+    if (mode === 'name' ? q.length < 2 : qd.length < 3) return;
+    const hits = custPool().filter(c => mode === 'name'
+      ? (String(c.customer).toLowerCase().includes(q) || String(c.contact).toLowerCase().includes(q))
+      : waNum(c.mobile).includes(qd.replace(/^0/, ''))).slice(0, 7);
+    if (!hits.length) return;
+    box = document.createElement('div');
+    box.className = 'sugbox';
+    box.innerHTML = hits.map((c, i) => `<button type="button" data-i="${i}"><b>${esc(c.customer)}</b><small>${esc([c.contact, c.mobile, c.site].filter(Boolean).join(' · '))}</small></button>`).join('');
+    wrap.appendChild(box);
+    $$('button', box).forEach(b => b.onmousedown = b.onclick = e => {
+      e.preventDefault();
+      const c = hits[+b.dataset.i];
+      ['customer', 'contact', 'mobile', 'email', 'site', 'me'].forEach(k => { if (c[k]) { d[k] = c[k]; if (f[k]) f[k].value = c[k]; } });
+      d.existing = 'Yes'; f.existing.value = 'Yes';
+      close(); f.dispatchEvent(new Event('change'));
+    });
+  });
+  input.addEventListener('blur', () => setTimeout(close, 180));
+}
+function ackText(j) {
+  return `Dear ${j.contact || j.customer},\nThank you for contacting Regen Renewables. Your reference number is *${j.ref}*. ` +
+    `Our ${j.dept && j.dept !== 'Hotline' ? j.dept + ' ' : ''}team will contact you shortly.\n– Regen Customer Support`;
+}
+function renderCreated(v) {
+  const { job, wa } = S.created;
+  const cust = waNum(job.mobile);
+  v.innerHTML = `<div class="card done">
+    <div style="font-size:40px">✅</div>
+    <div class="small">Job created</div>
+    <div class="big">${esc(job.ref)}</div>
+    <div>${esc(job.customer)} · <span class="pill ${prioClass(job.priority)}">${esc(job.priority)}</span></div>
+    <p class="small">${job.owner ? `Assigned to <b>${esc(job.owner)}</b> (${esc(job.dept)}) — respond by ${esc(fmt(job.targetBy))}. Phone notification and email sent.` : 'Not assigned yet — assign it from the job.'}</p>
+    <div class="row" style="justify-content:center;margin:14px 0">
+      ${wa ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(wa.number, wa.text))}">WhatsApp ${esc(wa.name)}</a>` : ''}
+      ${cust ? `<a class="btn out" target="_blank" rel="noopener" href="${esc(waLink(cust, ackText(job)))}">Send ref no. to customer</a>` : ''}
+    </div>
+    <div class="row" style="justify-content:center"><button class="btn out" id="oj">Open job</button><button class="btn pri" id="nj">＋ New job</button></div>
+  </div>`;
+  $('#oj').onclick = () => openJob(job.ref);
+  $('#nj').onclick = () => { S.created = null; S.draft = blankDraft(); renderNew(v); };
+}
+
+// ====== JOB LIST ======
+function scopesFor() {
+  const m = S.me, out = [];
+  if (m.role === 'hotline' || m.role === 'head') out.push(['attention', 'Needs attention']);
+  out.push(['mine', 'Assigned to me']);
+  if (isSales() || m.role === 'head') out.push(['accounts', 'My accounts']);
+  if (m.depts.some(d => d !== 'Hotline')) out.push(['dept', m.depts.filter(d => d !== 'Hotline').length > 1 ? 'My departments' : m.depts.filter(d => d !== 'Hotline')[0]]);
+  out.push(['unassigned', 'Not assigned'], ['overdue', 'Overdue'], ['followup', 'Follow-up due'], ['design', 'With Design'], ['all', 'All jobs'], ['closed', 'Closed']);
+  return out;
+}
+function inScope(j, sc) {
+  const me = S.me.name, open = isOpen(j), fl = flagOf(j);
+  switch (sc) {
+    case 'attention': return open && (j.priority === 'P1 Critical' || fl === 'OVERDUE' || fl === 'FOLLOW-UP DUE' || j.category === 'Complaint / Escalation' || !j.owner);
+    case 'mine': return open && eq(j.owner, me);
+    case 'accounts': return open && (eq(j.me, me) || eq(j.oppMe, me));
+    case 'dept': return open && S.me.depts.includes(j.dept);
+    case 'unassigned': return open && !j.owner;
+    case 'overdue': return fl === 'OVERDUE';
+    case 'followup': return fl === 'FOLLOW-UP DUE';
+    case 'design': return !!j.djRef && open;
+    case 'closed': return !open;
+    default: return S.showClosed || open;
+  }
+}
+function urgency(j) {
+  const fl = flagOf(j);
+  const p = { 'P1 Critical': 0, 'P2 High': 1, 'P3 Normal': 2, 'Low': 3 }[j.priority];
+  const p1wait = isOpen(j) && j.priority === 'P1 Critical' && !j.respondedAt;
+  return [fl === 'OVERDUE' ? 0 : p1wait ? 1 : !j.owner && isOpen(j) ? 2 : fl === 'FOLLOW-UP DUE' ? 3 : 4, p === undefined ? 4 : p, j.targetBy || j.createdAt || ''];
+}
+function renderJobs(v) {
+  const scopes = scopesFor();
+  if (!scopes.some(s => s[0] === S.scope)) S.scope = scopes[0][0];
+  let rows = S.jobs.filter(j => inScope(j, S.scope));
+  if (S.statusF) rows = rows.filter(j => j.status === S.statusF);
+  if (S.q) {
+    const q = S.q.toLowerCase(), qd = q.replace(/\D/g, '');
+    rows = rows.filter(j => [j.ref, j.customer, j.contact, j.site, j.desc, j.owner, j.dept, j.me, j.category, j.equipment, j.latest, j.djRef].join(' ').toLowerCase().includes(q) || (qd.length >= 4 && waNum(j.mobile).includes(qd.replace(/^0/, ''))));
+  }
+  if (S.sort === 'urgent') rows.sort((a, b) => { const x = urgency(a), y = urgency(b); return x[0] - y[0] || x[1] - y[1] || String(x[2]).localeCompare(String(y[2])); });
+  else rows.sort((a, b) => String(b.createdAt || b.dateRec).localeCompare(String(a.createdAt || a.dateRec)) || String(b.ref).localeCompare(String(a.ref)));
+  const cnt = sc => S.jobs.filter(j => inScope(j, sc)).length;
+  v.innerHTML = `
+    <div class="chips">${scopes.map(([k, l]) => { const c = cnt(k); const w = (k === 'overdue' || k === 'unassigned') && c > 0; return `<button class="chip ${S.scope === k ? 'on' : ''} ${w ? 'warn' : ''}" data-sc="${k}">${esc(l)}<span class="c">${c}</span></button>`; }).join('')}</div>
+    <div class="tools">
+      <input class="in" id="q" type="search" placeholder="Search ref, customer, phone, site…" value="${esc(S.q)}">
+      <select class="in" id="sf">${opts(S.lists.Status || [], S.statusF, 'Any status')}</select>
+      <select class="in" id="so"><option value="urgent" ${S.sort === 'urgent' ? 'selected' : ''}>Most urgent first</option><option value="new" ${S.sort === 'new' ? 'selected' : ''}>Newest first</option></select>
+    </div>
+    <div class="list">${rows.map(jobCard).join('') || `<div class="card empty" style="grid-column:1/-1">No jobs here${S.scope === 'mine' ? ' — nothing assigned to you right now 👍' : ''}.</div>`}</div>`;
+  $$('.chip', v).forEach(b => b.onclick = () => { S.scope = b.dataset.sc; S.showClosed = false; renderJobs(v); });
+  $('#q').oninput = e => { S.q = e.target.value; clearTimeout(renderJobs.t); renderJobs.t = setTimeout(() => { renderJobs(v); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); };
+  $('#sf').onchange = e => { S.statusF = e.target.value; renderJobs(v); };
+  $('#so').onchange = e => { S.sort = e.target.value; renderJobs(v); };
+  $$('.job', v).forEach(c => c.onclick = () => openJob(c.dataset.ref));
+}
+function jobCard(j) {
+  const fl = flagOf(j);
+  const k = !isOpen(j) ? 'k-done' : fl === 'OVERDUE' ? 'k-od' : fl === 'FOLLOW-UP DUE' ? 'k-fu' : !j.owner ? 'k-new' : 'k-ok';
+  let when = '';
+  if (isOpen(j)) {
+    if (fl === 'OVERDUE') when = `<span class="od">Overdue ${esc(rel(j.targetBy).replace(' ago', ''))}</span>`;
+    else if (j.targetBy && !j.respondedAt) when = `Respond ${esc(rel(j.targetBy))}`;
+    else if (j.followUp) when = fl === 'FOLLOW-UP DUE' ? `<span class="od">Follow-up overdue · ${esc(fmtDay(j.followUp))}</span>` : `Follow-up ${esc(fmtDay(j.followUp))}`;
+  } else when = `${esc(j.status)} ${esc(fmtDay(j.closedDate))}`;
+  return `<div class="job ${k}" data-ref="${esc(j.ref)}">
+    <div class="t"><span class="ref">${esc(j.ref)}</span><span class="pill ${prioClass(j.priority)}">${esc(j.priority)}</span><span class="pill ${statClass(j.status)}">${esc(j.status)}</span>${fl === 'OVERDUE' ? '<span class="pill f-OVERDUE">OVERDUE</span>' : fl === 'FOLLOW-UP DUE' ? '<span class="pill f-FOLLOW">FOLLOW-UP</span>' : ''}${j.djRef ? `<span class="pill" title="Design Jobs">✏ ${esc(j.djRef)} ${esc(j.djStatus)}</span>` : ''}</div>
+    <div class="cu">${esc(j.customer)}${j.site ? `<span class="small" style="font-weight:400"> · ${esc(j.site)}</span>` : ''}</div>
+    <div class="d">${esc(j.category)} — ${esc(j.desc)}</div>
+    <div class="b">${j.owner ? `👤 <b>${esc(j.owner)}</b> ${esc(j.dept)}` : '<b class="od">Not assigned</b>'}<span class="sp"></span>${when}</div>
+    ${j.latest ? `<div class="b" style="margin-top:4px">💬 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(j.latest)}</span></div>` : ''}
+  </div>`;
+}
+
+// ====== JOB DETAIL ======
+async function openJob(ref) {
+  const j = S.jobs.find(x => x.ref === ref);
+  if (!j) return toast('Job ' + ref + ' not found', true);
+  S.openRef = ref;
+  history.replaceState(null, '', '#' + ref);
+  let ov = $('.ov');
+  if (!ov) { ov = document.createElement('div'); ov.className = 'ov'; document.body.appendChild(ov); ov.onclick = e => { if (e.target === ov) closeJob(); }; }
+  ov.innerHTML = `<div class="sheet">${jobHtml(j)}</div>`;
+  document.body.style.overflow = 'hidden';
+  wireJob(ov, j);
+  try { const log = await call('log', { ref }); const el = $('#hist', ov); if (el && S.openRef === ref) el.innerHTML = histHtml(log); }
+  catch (e) { const el = $('#hist', ov); if (el) el.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+}
+function closeJob() {
+  const ov = $('.ov'); if (ov) ov.remove();
+  S.openRef = null; document.body.style.overflow = '';
+  history.replaceState(null, '', location.pathname + location.search);
+  renderView();
+}
+function histHtml(log) {
+  if (!log.length) return '<p class="small">No history yet.</p>';
+  return `<ul class="tl">${log.slice().reverse().map(l => `<li><div class="w">${esc(fmt(l.time, true))} · ${esc(l.by)}</div><div class="a">${esc(l.action)}</div>${l.detail ? `<div class="x">${esc(l.detail)}</div>` : ''}</li>`).join('')}</ul>`;
+}
+function jobHtml(j) {
+  const L = S.lists, ed = canEdit(j), fl = flagOf(j), cust = waNum(j.mobile);
+  const owner = staffBy(j.owner);
+  const meList = L['ME / Owner'] || [];
+  const dlRow = (k, v) => v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '';
+  const canDesign = ed && S.design && !j.djRef && isOpen(j) && (isSales() || ['hotline', 'head'].includes(S.me.role) || S.me.depts.includes('Design'));
+  return `
+  <div class="shead"><div class="row">
+    <div style="flex:1;min-width:0"><div class="ref">${esc(j.ref)}</div><div class="small" style="color:#b8c2d9">${esc(j.customer)}</div></div>
+    <button class="ibtn" id="xj" title="Close">✕</button></div>
+    <div class="row" style="margin-top:8px"><span class="pill ${prioClass(j.priority)}">${esc(j.priority)}</span><span class="pill ${statClass(j.status)}">${esc(j.status)}</span>
+    ${fl === 'OVERDUE' ? '<span class="pill f-OVERDUE">OVERDUE</span>' : fl === 'FOLLOW-UP DUE' ? '<span class="pill f-FOLLOW">FOLLOW-UP DUE</span>' : ''}<span class="pill">${esc(j.category)}</span></div>
+  </div>
+  <div class="sbody">
+    <div class="qa">
+      ${j.mobile ? `<a class="btn out sm" href="tel:${esc(String(j.mobile).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}
+      ${cust ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(cust, ackText(j)))}">WhatsApp customer</a>` : ''}
+      ${owner && owner.wa && !eq(owner.name, S.me.name) ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(owner.wa, `Regen Hotline job *${j.ref}* — ${j.customer}${j.site ? ', ' + j.site : ''}\n${j.category}: ${j.desc}\nStatus: ${j.status}${j.targetBy && !j.respondedAt ? '\nRespond by ' + fmt(j.targetBy) : ''}\n${location.origin + location.pathname}#${j.ref}`))}">WhatsApp ${esc(j.owner)}</a>` : ''}
+      ${ed && isOpen(j) ? `<button class="btn navy sm" id="ho">${j.owner ? '⇄ Hand off' : '👤 Assign'}</button>` : ''}
+      ${canDesign ? `<button class="btn out sm" id="dz">✏ Send to Design</button>` : ''}
+    </div>
+
+    <div class="card sec"><h3>Customer & request</h3><dl class="dl">
+      ${dlRow('Customer', esc(j.customer))}${dlRow('Contact', esc(j.contact))}${dlRow('Mobile', esc(j.mobile))}${dlRow('Email', j.email ? `<a href="mailto:${esc(j.email)}">${esc(j.email)}</a>` : '')}
+      ${dlRow('Site', esc(j.site))}${dlRow('Existing customer', esc(j.existing))}${dlRow('Account / ME', esc(j.me))}
+      ${dlRow('Received', esc([fmtDay(j.dateRec), j.timeRec].filter(Boolean).join(' ')) + (j.channel ? ' via ' + esc(j.channel) : '') + (j.receivedBy ? ' · ' + esc(j.receivedBy) : ''))}
+      ${dlRow('Request', `<span style="white-space:pre-wrap">${esc(j.desc)}</span>`)}${dlRow('Equipment', esc(j.equipment))}
+    </dl></div>
+
+    <div class="card sec"><h3>Assignment</h3><dl class="dl">
+      ${j.owner ? dlRow('Owner', `<b>${esc(j.owner)}</b> · ${esc(j.dept)}`) : '<dt>Owner</dt><dd class="od">Not assigned yet</dd>'}
+      ${dlRow('Assigned', esc(fmt(j.assignedAt, true)))}
+      ${j.targetBy ? dlRow('Respond by', esc(fmt(j.targetBy, true)) + (j.respondedAt ? ` <span class="pill s-Resolved">responded ${esc(fmt(j.respondedAt))}</span>` : isOpen(j) ? ` <span class="${fl === 'OVERDUE' ? 'od' : 'small'}">(${esc(rel(j.targetBy))})</span>` : '')) : ''}
+      ${dlRow('Last update', esc(fmt(j.lastUpdate, true)) + (j.updatedBy ? ' · ' + esc(j.updatedBy) : ''))}
+      ${dlRow('Ageing', j.dateRec ? esc(Math.max(0, Math.floor((new Date(j.closedDate || Date.now()) - new Date(j.dateRec + 'T00:00:00+05:30')) / 864e5))) + ' days' : '')}
+      ${j.djRef ? dlRow('Design Jobs', `<b>${esc(j.djRef)}</b> · ${esc(j.djStatus || '—')} <a href="https://udithapana.github.io/Regen-Design-Jobs/" target="_blank" rel="noopener">open</a>`) : ''}
+      ${!isOpen(j) ? dlRow('Closed', esc(fmt(j.closedDate, true)) + (j.closedBy ? ' · ' + esc(j.closedBy) : '')) : ''}
+    </dl></div>
+
+    <form id="uf" class="card sec" autocomplete="off">
+      <h3>${ed ? 'Update' : 'Add a comment'}</h3>
+      ${ed ? `<div class="grid">
+        <label class="f">Status<select name="status">${opts(L.Status, j.status)}</select></label>
+        <label class="f">Next follow-up date<input type="date" name="followUp" value="${esc(j.followUp)}"></label>
+        <label class="f full">Next action<input name="nextAction" value="${esc(j.nextAction)}" placeholder="What happens next, and who does it"></label>
+      </div>` : `<p class="small" style="margin-top:0">You can comment; the owner, account ME, their department, Hotline or Head of Support can change the job.</p>`}
+      <label class="f" style="margin-top:10px">Action taken / comment<textarea name="comment" placeholder="${ed ? 'What did you do? e.g. Called customer, site visit fixed for Thursday 2 pm' : 'Your comment'}"></textarea></label>
+      ${j.latest ? `<div class="hint">Latest: ${esc(j.latest)}</div>` : ''}
+      ${ed ? `<div id="closeBox" style="display:${CLOSED.includes(j.status) ? 'block' : 'none'}"><div class="grid" style="margin-top:10px">
+          <label class="f full">Resolution <span class="req">*</span><textarea name="resolution" placeholder="How was it resolved?">${esc(j.resolution)}</textarea></label>
+          <label class="f">Customer informed? <span class="req">*</span><select name="informed">${opts(L['Yes / No'], j.informed, '—')}</select></label>
+        </div></div>
+      <details class="more" ${j.opp === 'Yes' ? 'open' : ''}><summary>Sales opportunity</summary><div class="grid" style="margin-top:6px">
+          <label class="f">Opportunity?<select name="opp">${opts(L['Yes / No'], j.opp, '—')}</select></label>
+          <label class="f">Type<select name="oppType">${opts(L['Opportunity Type'], j.oppType, '—')}</select></label>
+          <label class="f">Opportunity ME<select name="oppMe">${opts(meList, j.oppMe, '—')}</select></label>
+          <label class="f">Estimated value (LKR)<input name="oppValue" inputmode="numeric" value="${esc(j.oppValue)}"></label>
+          <label class="f">Sales pipeline ref<input name="pipelineRef" value="${esc(j.pipelineRef)}"></label>
+      </div></details>
+      <details class="more"><summary>Edit customer & request details</summary><div class="grid" style="margin-top:6px">
+          <label class="f">Customer / company<input name="customer" value="${esc(j.customer)}"></label>
+          <label class="f">Contact person<input name="contact" value="${esc(j.contact)}"></label>
+          <label class="f">Mobile<input name="mobile" type="tel" value="${esc(j.mobile)}"></label>
+          <label class="f">Email<input name="email" value="${esc(j.email)}"></label>
+          <label class="f">Site / location<input name="site" value="${esc(j.site)}"></label>
+          <label class="f">Existing customer?<select name="existing">${opts(L['Yes / No'], j.existing, '—')}</select></label>
+          <label class="f">Account / ME<select name="me">${opts(meList, j.me, '—')}</select></label>
+          <label class="f">Channel<select name="channel">${opts(L.Channel, j.channel, '—')}</select></label>
+          <label class="f">Category<select name="category">${opts(L.Category, j.category)}</select></label>
+          <label class="f">Priority<select name="priority">${opts(L.Priority, j.priority)}</select></label>
+          <label class="f full">Request / problem<textarea name="desc">${esc(j.desc)}</textarea></label>
+          <label class="f">Equipment / system<input name="equipment" value="${esc(j.equipment)}"></label>
+      </div></details>` : ''}
+      <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" style="min-width:150px">Save</button></div>
+    </form>
+
+    <div class="card sec"><h3>History</h3><div id="hist"><p class="small">Loading…</p></div></div>
+  </div>`;
+}
+function wireJob(ov, j) {
+  $('#xj', ov).onclick = closeJob;
+  const f = $('#uf', ov);
+  if (f.status) f.status.onchange = () => { $('#closeBox', ov).style.display = CLOSED.includes(f.status.value) ? 'block' : 'none'; };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const fd = new FormData(f);
+    const comment = String(fd.get('comment') || '').trim();
+    fd.delete('comment');
+    const changes = {};
+    fd.forEach((val, k) => { val = String(val).trim(); if (val !== String(j[k] === undefined || j[k] === null ? '' : j[k])) changes[k] = val; });
+    if (!Object.keys(changes).length && !comment) return toast('Nothing changed', true);
+    if (changes.status && CLOSED.includes(changes.status)) {
+      if (!(changes.resolution || j.resolution)) return toast('Enter the resolution', true);
+      if (!(changes.informed || j.informed)) return toast('Select "Customer informed?"', true);
+    }
+    try {
+      const r = await act(() => call('update', { ref: j.ref, changes, comment }), 'Saved');
+      mergeJob(r.job); openJob(j.ref);
+    } catch (e) { }
+  };
+  const ho = $('#ho', ov); if (ho) ho.onclick = () => handoffDialog(j);
+  const dz = $('#dz', ov); if (dz) dz.onclick = () => designDialog(j);
+}
+function handoffDialog(j) {
+  const L = S.lists;
+  dialog(`<h3>${j.owner ? 'Hand off ' + esc(j.ref) : 'Assign ' + esc(j.ref)}</h3>
+    ${j.owner ? `<p class="small" style="margin-top:0">Now with <b>${esc(j.owner)}</b> (${esc(j.dept)}). The new owner gets a phone notification and email, and a new response target starts.</p>` : ''}
+    <form id="hf"><div class="grid">
+      <label class="f">Department<select name="dept" required>${opts(L.Department, '', 'Choose')}</select></label>
+      <label class="f">Owner<select name="owner" required><option value="">Choose department first</option></select></label>
+      <label class="f full">Note for the new owner<textarea name="note" placeholder="e.g. Need replacement DC isolator — please arrange from supplier"></textarea></label>
+    </div><div id="htg" class="hint"></div>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">${j.owner ? 'Hand off' : 'Assign'}</button></div></form>`, d => {
+    const f = $('#hf', d);
+    f.dept.onchange = () => { f.owner.innerHTML = opts(ownersFor(f.dept.value).filter(n => !(eq(n, j.owner) && f.dept.value === j.dept)), '', 'Choose owner'); };
+    f.owner.onchange = () => { const h = S.hours[j.priority] || 24; $('#htg', d).textContent = f.owner.value ? `${f.owner.value} must respond by ${fmt(Date.now() + h * 36e5)}` : ''; };
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      try {
+        const r = await act(() => call('handoff', { ref: j.ref, dept: f.dept.value, owner: f.owner.value, note: f.note.value }), (j.owner ? 'Handed to ' : 'Assigned to ') + f.owner.value);
+        mergeJob(r.job);
+        if (r.wa) {
+          d.querySelector('.card').innerHTML = `<h3>${esc(r.job.owner)} has been notified</h3><p class="small">Phone notification and email sent. You can also send a WhatsApp message:</p>
+            <div class="row"><a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(r.wa.number, r.wa.text))}">WhatsApp ${esc(r.wa.name)}</a><span class="sp"></span><button class="btn out" data-close>Done</button></div>`;
+        } else d.remove();
+        openJob(j.ref);
+      } catch (e) { }
+    };
+  });
+}
+function addWorkDays(n) {
+  const d = new Date(); let k = 0;
+  while (k < n) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w !== 0 && w !== 6) k++; }
+  d.setHours(17, 0, 0, 0);
+  const p = x => String(x).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T17:00';
+}
+function designDialog(j) {
+  dialog(`<h3>Send ${esc(j.ref)} to Design Jobs</h3>
+    <p class="small" style="margin-top:0">Creates a design request for <b>${esc(j.customer)}</b> in the Design Jobs app. Its status will show on this job.</p>
+    <form id="df"><div class="grid">
+      <label class="f">Project type<select name="projectType">${opts(DJ_PROJECT_TYPES, '', '—')}</select></label>
+      <label class="f">System size (kW)<input name="systemKW" inputmode="decimal"></label>
+      <div class="f full">Drawings / outputs needed<div class="checks">${DJ_DELIVERABLES.map(x => `<label><input type="checkbox" name="deliv" value="${esc(x)}">${esc(x)}</label>`).join('')}</div></div>
+      <label class="f">Design priority<select name="priority">${opts(DJ_PRIORITIES, 'Normal')}</select></label>
+      <label class="f">Deadline<input type="datetime-local" name="deadline" required value="${addWorkDays(3)}"></label>
+      <label class="f full" id="urw" style="display:none">Reason for Very Urgent<input name="urgentReason"></label>
+      <label class="f full">Notes for Design<textarea name="notes" placeholder="Roof details, load, battery backup needs…"></textarea></label>
+    </div>
+    <p class="hint">Design Jobs earliest deadlines: Very Urgent 4 h · Urgent 1 working day · High 2 · Normal 3+ · Low 4+ (later if the design queue is full). If the date is too early, Design Jobs will tell you the earliest allowed.</p>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">Send to Design</button></div></form>`, d => {
+    const f = $('#df', d);
+    const days = { 'Very Urgent': 0, 'Urgent': 1, 'High': 2, 'Normal': 3, 'Low': 4 };
+    f.priority.onchange = () => {
+      $('#urw', d).style.display = f.priority.value === 'Very Urgent' ? 'block' : 'none';
+      if (f.priority.value === 'Very Urgent') { const t = new Date(Date.now() + 4.25 * 36e5); const p = x => String(x).padStart(2, '0'); f.deadline.value = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()) + 'T' + p(t.getHours()) + ':' + p(t.getMinutes()); }
+      else f.deadline.value = addWorkDays(days[f.priority.value]);
+    };
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const deliverables = $$('input[name="deliv"]:checked', f).map(i => i.value);
+      if (!deliverables.length) return toast('Tick at least one drawing / output', true);
+      const design = { projectType: f.projectType.value, systemKW: f.systemKW.value, deliverables, priority: f.priority.value,
+        deadline: new Date(f.deadline.value).toISOString(), urgentReason: f.urgentReason.value, notes: f.notes.value };
+      try { const r = await act(() => call('design', { ref: j.ref, design }), 'Sent to Design Jobs'); mergeJob(r.job); d.remove(); openJob(j.ref); } catch (e) { }
+    };
+  });
+}
+
+// ====== DASHBOARD ======
+function bars(pairs, red) {
+  const max = Math.max(1, ...pairs.map(p => p[1]));
+  return `<div class="bars">${pairs.map(([n, v, extra]) => `<div class="bar"><span class="nm" title="${esc(n)}">${esc(n)}</span><span class="tr"><span class="fl ${red ? 'r' : ''}" style="width:${(v / max * 100).toFixed(1)}%;display:block"></span></span><span class="vv">${esc(extra !== undefined ? extra : v)}</span></div>`).join('') || '<p class="small">No data</p>'}</div>`;
+}
+function renderDash(v) {
+  const J = S.jobs, open = J.filter(isOpen);
+  const fl = J.map(flagOf);
+  const opp = J.filter(j => j.opp === 'Yes');
+  const val = opp.reduce((a, j) => a + (Number(j.oppValue) || 0), 0);
+  const by = (list, key, order) => { const m = {}; list.forEach(j => { const k = j[key] || '(blank)'; m[k] = (m[k] || 0) + 1; }); const ks = (order || []).filter(k => m[k]).concat(Object.keys(m).filter(k => !(order || []).includes(k))); return ks.map(k => [k, m[k]]); };
+  const k = [
+    ['Total cases', J.length, '', 'all'], ['Open cases', open.length, '', 'attention'],
+    ['P1 Critical open', open.filter(j => j.priority === 'P1 Critical').length, 'red', 'attention'],
+    ['Overdue', fl.filter(x => x === 'OVERDUE').length, 'red', 'overdue'], ['Follow-up due', fl.filter(x => x === 'FOLLOW-UP DUE').length, 'amb', 'followup'],
+    ['Not assigned', open.filter(j => !j.owner).length, 'amb', 'unassigned'], ['Closed / resolved', J.length - open.length, 'grn', 'closed'],
+    ['Sales opportunities', opp.length, '', 'all'], ['Opportunity value (LKR)', val.toLocaleString('en-US'), '', 'all']
+  ];
+  const owners = {}; open.forEach(j => { if (!j.owner) return; const o = owners[j.owner] || (owners[j.owner] = [0, 0]); o[0]++; if (flagOf(j) === 'OVERDUE') o[1]++; });
+  const mes = {}; opp.forEach(j => { const n = j.oppMe || '(not set)'; const o = mes[n] || (mes[n] = [0, 0]); o[0]++; o[1] += Number(j.oppValue) || 0; });
+  const resp = J.filter(j => j.respondedAt && j.assignedAt && j.respondedAt !== j.assignedAt); // migrated cases have no real response time
+  const onTime = resp.filter(j => new Date(j.respondedAt) <= new Date(j.targetBy)).length;
+  v.innerHTML = `
+    <div class="kpis">${k.map(([l, n, c, sc]) => `<div class="kpi ${c}" data-sc="${sc}"><div class="v">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join('')}
+      <div class="kpi grn"><div class="v">${resp.length ? Math.round(onTime / resp.length * 100) + '%' : '—'}</div><div class="l">Responded on time (${resp.length} jobs)</div></div></div>
+    <div class="dgrid">
+      <div class="card"><h3>Open jobs by department</h3>${bars(by(open, 'dept', S.lists.Department))}</div>
+      <div class="card"><h3>Open jobs by owner <span class="small">(overdue)</span></h3>${bars(Object.entries(owners).sort((a, b) => b[1][0] - a[1][0]).map(([n, o]) => [n, o[0], o[0] + (o[1] ? ' (' + o[1] + ')' : '')]))}</div>
+      <div class="card"><h3>Cases by category</h3>${bars(by(J, 'category', S.lists.Category))}</div>
+      <div class="card"><h3>Cases by status</h3>${bars(by(J, 'status', S.lists.Status))}</div>
+      <div class="card"><h3>Opportunities by ME</h3>${bars(Object.entries(mes).sort((a, b) => b[1][1] - a[1][1]).map(([n, o]) => [n, o[1], o[0] + ' · ' + (o[1] / 1e6).toFixed(2) + 'M']))}</div>
+      <div class="card"><h3>Cases by channel</h3>${bars(by(J, 'channel', S.lists.Channel))}</div>
+    </div>`;
+  $$('.kpi[data-sc]', v).forEach(e => e.onclick = () => { S.tab = 'jobs'; S.scope = e.dataset.sc; S.statusF = ''; S.q = ''; render(); });
+}
+
+// ====== CUSTOMERS ======
+function renderCust(v) {
+  const q = (S.cq || '').toLowerCase(), qd = q.replace(/\D/g, '');
+  const pool = custPool().map(c => {
+    const k = waNum(c.mobile).slice(-9);
+    const jobs = S.jobs.filter(j => (k && waNum(j.mobile).slice(-9) === k) || eq(j.customer, c.customer));
+    return Object.assign({}, c, { n: jobs.length, open: jobs.filter(isOpen).length, last: jobs.map(j => j.dateRec).sort().pop() || '' });
+  }).filter(c => !q || [c.customer, c.contact, c.site].join(' ').toLowerCase().includes(q) || (qd.length >= 3 && waNum(c.mobile).includes(qd.replace(/^0/, ''))))
+    .sort((a, b) => String(b.last).localeCompare(String(a.last)));
+  v.innerHTML = `<div class="tools"><input class="in" id="cq" type="search" placeholder="Search customer, contact, phone, site…" value="${esc(S.cq || '')}"></div>
+    <p class="small">${pool.length} customer${pool.length === 1 ? '' : 's'}. New customers are added automatically when a job is created.</p>
+    <div class="cust">${pool.slice(0, 200).map((c, i) => `<div class="card" data-i="${i}"><b>${esc(c.customer)}</b><div class="small">${esc([c.contact, c.mobile].filter(Boolean).join(' · '))}</div><div class="small">${esc(c.site)}${c.me ? ' · ME ' + esc(c.me) : ''}</div>
+      <div class="row" style="margin-top:8px"><span class="pill">${c.n} job${c.n === 1 ? '' : 's'}</span>${c.open ? `<span class="pill s-Assigned">${c.open} open</span>` : ''}<span class="sp"></span><button class="btn pri sm" data-new="${i}">＋ New job</button></div></div>`).join('')}</div>`;
+  $('#cq').oninput = e => { S.cq = e.target.value; clearTimeout(renderCust.t); renderCust.t = setTimeout(() => { renderCust(v); const el = $('#cq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); };
+  $$('[data-new]', v).forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const c = pool[+b.dataset.new];
+    S.draft = Object.assign(blankDraft(), { customer: c.customer, contact: c.contact || '', mobile: c.mobile || '', email: c.email || '', site: c.site || '', me: c.me || '', existing: 'Yes' });
+    S.created = null; S.tab = 'new'; render();
+  });
+  $$('.cust .card', v).forEach(el => el.onclick = () => {
+    const c = pool[+el.dataset.i];
+    S.tab = 'jobs'; S.scope = 'all'; S.showClosed = true; S.q = c.mobile ? waNum(c.mobile).slice(-9) : c.customer; render();
+  });
+}
+
+// ====== GO ======
+window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (/^RR-/.test(h) && S.me && h !== S.openRef) openJob(h); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = $('.dialog'); if (d) d.remove(); else if (S.openRef) closeJob(); } });
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !S.me) return;
+  clearShownNotifications();
+  try { const d = await call('jobs'); S.jobs = d.jobs; if (!S.openRef) renderView(); } catch (e) { }
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', async e => {
+  const m = e.data || {};
+  if (!S.me) return;
+  if (m.type === 'refresh') { try { const d = await call('jobs'); S.jobs = d.jobs; if (!S.openRef) renderView(); } catch (err) { } }
+  if (m.type === 'open') {
+    const ref = decodeURIComponent(String(m.url || '').split('#')[1] || '');
+    try { const d = await call('jobs'); S.jobs = d.jobs; } catch (err) { }
+    if (/^RR-/.test(ref)) openJob(ref); else renderView();
+    clearShownNotifications();
+  }
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { });
+}
+start().then(() => { if (S.token) poll(); });
+</script>
+</body>
+</html>

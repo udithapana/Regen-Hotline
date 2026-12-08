@@ -88,6 +88,32 @@ label.f .req{color:var(--red)}
 .tools select.in{flex:0 0 auto;width:auto}
 .exp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px}
 .exp .small{flex:1;min-width:120px}
+.team{display:grid;gap:12px}
+.mrow{display:grid;grid-template-columns:minmax(130px,1.3fr) minmax(90px,2fr) repeat(5,52px) 64px;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--grey-bg);cursor:pointer}
+.mrow:hover{background:#fafbfc}
+.mrow.h{cursor:default;font-size:11.5px;color:var(--ink2);font-weight:700;border-top:0;padding-top:2px}
+.mrow.h:hover{background:none}
+.mrow .nm b{display:block}
+.mrow .nm small{color:var(--ink2);font-size:11.5px}
+.mrow .n{text-align:center;font-weight:700}
+.mrow .n.z{color:#c0c6d0;font-weight:400}
+.mrow .n.r{color:var(--red)}
+.ldw{display:block}
+.ld{display:block;height:12px;background:var(--grey-bg);border-radius:6px;overflow:hidden}
+.ld i{display:block;height:100%;border-radius:6px}
+.ld i.grn{background:#12b76a}.ld i.amb{background:#f79009}.ld i.red{background:var(--red)}
+.tagl{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;color:var(--green-ink);background:var(--green-bg);border-radius:999px;padding:1px 7px;vertical-align:1px}
+.mrow.off{opacity:.55}
+@media (max-width:700px){
+  .mrow{grid-template-columns:1fr 64px;row-gap:4px}
+  .mrow .ldw{grid-column:1/-1;order:3}
+  .mrow .n{display:none}
+  .mrow .nums{display:block!important;grid-column:1/-1;order:4;font-size:12px;color:var(--ink2)}
+  .mrow.h{display:none}
+}
+.mrow .nums{display:none}
+.ownchip{display:inline-flex;align-items:center;gap:6px;background:var(--navy);color:#fff;border-radius:999px;padding:5px 6px 5px 12px;font-weight:700;font-size:13.5px;margin-bottom:10px}
+.ownchip button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
 .job{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 16px;cursor:pointer;overflow:hidden}
 .job:hover{border-color:#b9c0cc}
@@ -363,12 +389,14 @@ function interfaceName() {
   const m = S.me;
   if (m.role === 'hotline') return 'Hotline desk';
   if (m.role === 'head') return 'Head of Support & Management';
+  if (m.role === 'depthead') return 'Head of ' + (m.depts.filter(d => d !== 'Hotline').join(' & ') || 'department');
   return m.depts.filter(d => d !== 'Hotline').join(' · ') || m.roleLabel;
 }
 function tabsFor() {
   const m = S.me;
-  if (m.role === 'hotline') return [['new', '＋ New job'], ['jobs', 'Jobs'], ['dash', 'Dashboard'], ['cust', 'Customers']];
-  if (m.role === 'head') return [['jobs', 'Jobs'], ['dash', 'Dashboard'], ['new', '＋ New job'], ['cust', 'Customers']];
+  if (m.role === 'hotline') return [['new', '＋ New job'], ['jobs', 'Jobs'], ['team', 'Team'], ['dash', 'Dashboard'], ['cust', 'Customers']];
+  if (m.role === 'head') return [['jobs', 'Jobs'], ['team', 'Team'], ['dash', 'Dashboard'], ['new', '＋ New job'], ['cust', 'Customers']];
+  if (m.role === 'depthead') return [['team', 'Team'], ['jobs', 'Jobs'], ['new', '＋ New job']].concat(isSales() ? [['cust', 'Customers']] : []).concat([['dash', 'Dashboard']]);
   if (isSales()) return [['jobs', 'My work'], ['new', '＋ New job'], ['cust', 'Customers'], ['dash', 'Dashboard']];
   return [['jobs', 'My work'], ['new', '＋ New job'], ['dash', 'Dashboard']];
 }
@@ -376,6 +404,7 @@ function defaultScope() {
   const m = S.me;
   if (m.role === 'hotline') return 'attention';
   if (m.role === 'head') return 'attention';
+  if (m.role === 'depthead') return 'dept';
   return 'mine';
 }
 function render() {
@@ -405,6 +434,7 @@ function renderView() {
   if (S.tab === 'new') return renderNew(v);
   if (S.tab === 'dash') return renderDash(v);
   if (S.tab === 'cust') return renderCust(v);
+  if (S.tab === 'team') return renderTeam(v);
   return renderJobs(v);
 }
 function toggleMenu() {
@@ -412,7 +442,7 @@ function toggleMenu() {
   const m = document.createElement('div');
   m.className = 'menu';
   m.innerHTML = `<div class="who"><b>${esc(S.me.name)}</b><br>${esc(S.me.depts.join(', ') || S.me.roleLabel)}</div>
-    <button data-a="install" class="instbtn" style="display:${canInstall() ? '' : 'none'}">⬇ Install the app</button><button data-a="alerts">🔔 Phone notifications</button><button data-a="pin">🔑 Change PIN</button>
+    <button data-a="install" class="instbtn" style="display:${canInstall() ? '' : 'none'}">⬇ Install the app</button>${['head', 'depthead', 'hotline'].includes(S.me.role) ? '<button data-a="team">👥 Team members</button>' : ''}<button data-a="alerts">🔔 Phone notifications</button><button data-a="pin">🔑 Change PIN</button>
     <button data-a="sheet">📄 About this app</button><button data-a="out">↩ Sign out</button>`;
   $('header').appendChild(m);
   m.onclick = e => {
@@ -422,6 +452,7 @@ function toggleMenu() {
     if (a === 'pin') pinDialog();
     if (a === 'alerts') openNotify();
     if (a === 'install') installApp();
+    if (a === 'team') { S.tab = 'team'; render(); }
     if (a === 'sheet') dialog(`<h3>Regen Hotline</h3><p class="small">Every customer call, WhatsApp, email or walk-in is recorded here as a job with a reference number. Hotline assigns it to a department and owner; the owner, their department and the account ME update it until it is closed. Jobs can be handed to another department (e.g. Service → Procurement for parts) and the full history is kept.</p>
       <p class="small"><b>Response targets</b> (from assignment): ${Object.entries(S.hours).map(([p, h]) => esc(p) + ' ' + (h % 24 === 0 ? h / 24 + ' day' + (h === 24 ? '' : 's') : h + ' h')).join(' · ')}.<br>A job is <b class="od">OVERDUE</b> when the owner has not responded by then, and <b>FOLLOW-UP DUE</b> when the next follow-up date has passed.</p>
       <p class="small">The Google Sheet "Support Register" is the official management record.</p><div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button></div>`);
@@ -628,6 +659,24 @@ function blankDraft() {
   return { channel: S.me.role === 'hotline' ? 'Hotline' : '', dateRec: n.day, timeRec: n.time, receivedBy: S.me.name, customer: '', contact: '', mobile: '', email: '', site: '',
     existing: '', me: '', category: '', priority: '', desc: '', equipment: '', dept: '', owner: '', opp: '', oppType: '', oppMe: '', oppValue: '', nextAction: '', followUp: '' };
 }
+/** Workload of one person: their open jobs right now. */
+function loadOf(name) {
+  const js = S.jobs.filter(j => isOpen(j) && eq(j.owner, name)), f = js.map(flagOf);
+  return { open: js.length, overdue: f.filter(x => x === 'OVERDUE').length, p1: js.filter(j => j.priority === 'P1 Critical').length,
+    fu: f.filter(x => x === 'FOLLOW-UP DUE').length, waiting: js.filter(j => j.targetBy && !j.respondedAt).length,
+    done30: S.jobs.filter(j => !isOpen(j) && eq(j.owner, name) && j.closedDate && Date.now() - new Date(j.closedDate) < 30 * 864e5).length };
+}
+const loadLevel = l => l.overdue > 0 || l.open >= 8 ? 'red' : l.open >= 5 ? 'amb' : 'grn';
+const loadText = l => l.open ? l.open + ' open' + (l.overdue ? ' (' + l.overdue + ' overdue)' : '') : 'no open jobs';
+/** Owner <option>s showing each person's workload, lightest marked. */
+function ownerOpts(dept, sel, blank, keep) {
+  const names = ownersFor(dept).filter(n => !keep || keep(n));
+  const loads = names.map(n => [n, loadOf(n)]);
+  const min = loads.length ? Math.min(...loads.map(x => x[1].open)) : 0;
+  return (blank !== undefined ? `<option value="">${esc(blank)}</option>` : '') +
+    loads.map(([n, l]) => `<option value="${esc(n)}" ${eq(n, sel) ? 'selected' : ''}>${esc(n)} · ${esc(loadText(l))}${loads.length > 1 && l.open === min ? ' ✓ lightest' : ''}</option>`).join('') +
+    (sel && !names.some(n => eq(n, sel)) ? `<option selected value="${esc(sel)}">${esc(sel)}</option>` : '');
+}
 function ownersFor(dept) {
   return S.staff.filter(s => !dept || s.depts.includes(dept)).map(s => s.name);
 }
@@ -666,7 +715,7 @@ function renderNew(v) {
     <div class="card sec"><h3><span class="n">4</span>Assign</h3>
       <div class="grid">
         <label class="f">Department<select name="dept">${opts(L.Department, d.dept, 'Assign later')}</select></label>
-        <label class="f">Owner<select name="owner">${opts(ownersFor(d.dept), d.owner, d.dept ? 'Choose owner' : '—')}</select></label>
+        <label class="f">Owner<select name="owner">${ownerOpts(d.dept, d.owner, d.dept ? 'Choose owner' : '—')}</select></label>
         <div class="full" id="tgt"></div>
       </div>
       <details class="more" ${d.opp === 'Yes' ? 'open' : ''}><summary>Sales opportunity & follow-up (optional)</summary>
@@ -686,8 +735,8 @@ function renderNew(v) {
   f.addEventListener('input', save);
   f.addEventListener('change', e => {
     save();
-    if (e.target.name === 'dept') { d.owner = ''; f.owner.innerHTML = opts(ownersFor(d.dept), '', d.dept ? 'Choose owner' : '—'); }
-    if (e.target.name === 'owner' && d.owner && !d.dept) { const s = staffBy(d.owner); d.dept = (s && s.depts.find(x => x !== 'Hotline')) || ''; f.dept.value = d.dept; f.owner.innerHTML = opts(ownersFor(d.dept), d.owner, 'Choose owner'); }
+    if (e.target.name === 'dept') { d.owner = ''; f.owner.innerHTML = ownerOpts(d.dept, '', d.dept ? 'Choose owner' : '—'); }
+    if (e.target.name === 'owner' && d.owner && !d.dept) { const s = staffBy(d.owner); d.dept = (s && s.depts.find(x => x !== 'Hotline')) || ''; f.dept.value = d.dept; f.owner.innerHTML = ownerOpts(d.dept, d.owner, 'Choose owner'); }
     if (e.target.name === 'opp' && d.opp === 'Yes' && !d.oppMe && d.me) { d.oppMe = d.me; f.oppMe.value = d.me; }
     showTarget(); dupeCheck();
   });
@@ -826,6 +875,7 @@ function renderJobs(v) {
       <select class="in" id="sf">${opts(S.lists.Status || [], S.statusF, 'Any status')}</select>
       <select class="in" id="so"><option value="urgent" ${S.sort === 'urgent' ? 'selected' : ''}>Most urgent first</option><option value="new" ${S.sort === 'new' ? 'selected' : ''}>Newest first</option></select>
     </div>
+    ${S.ownerF ? `<div class="ownchip">👤 ${esc(S.ownerF)}<button id="ownx" title="Show everyone">✕</button></div>` : ''}
     <div class="exp"><span class="small">${rows.length} job${rows.length === 1 ? '' : 's'} in this view</span>
       <button class="btn out sm" id="xr" ${rows.length ? '' : 'disabled'}>⬇ Report (PDF)</button><button class="btn out sm" id="xx" ${rows.length ? '' : 'disabled'}>⬇ Excel</button></div>
     <div class="list">${rows.map(jobCard).join('') || `<div class="card empty" style="grid-column:1/-1">No jobs here${S.scope === 'mine' ? ' — nothing assigned to you right now 👍' : ''}.</div>`}</div>`;
@@ -834,12 +884,14 @@ function renderJobs(v) {
   $('#sf').onchange = e => { S.statusF = e.target.value; renderJobs(v); };
   $('#so').onchange = e => { S.sort = e.target.value; renderJobs(v); };
   $$('.job', v).forEach(c => c.onclick = () => openJob(c.dataset.ref));
+  if ($('#ownx')) $('#ownx').onclick = () => { S.ownerF = ''; renderJobs(v); };
   $('#xr').onclick = () => downloadReport(viewRows(), viewTitle());
   $('#xx').onclick = () => downloadExcel(viewRows(), viewTitle());
 }
 /** The jobs shown in the Jobs list right now (tab filter + status + search + sort). */
 function viewRows() {
   let rows = S.jobs.filter(j => inScope(j, S.scope));
+  if (S.ownerF) rows = rows.filter(j => eq(j.owner, S.ownerF));
   if (S.statusF) rows = rows.filter(j => j.status === S.statusF);
   if (S.q) {
     const q = S.q.toLowerCase(), qd = q.replace(/\D/g, '');
@@ -851,7 +903,7 @@ function viewRows() {
 }
 function viewTitle() {
   const sc = (scopesFor().find(x => x[0] === S.scope) || [, 'Jobs'])[1];
-  return sc + (S.statusF ? ' · status ' + S.statusF : '') + (S.q ? ' · search "' + S.q + '"' : '');
+  return sc + (S.ownerF ? ' · owner ' + S.ownerF : '') + (S.statusF ? ' · status ' + S.statusF : '') + (S.q ? ' · search "' + S.q + '"' : '');
 }
 function jobCard(j) {
   const fl = flagOf(j);
@@ -1009,7 +1061,7 @@ function handoffDialog(j) {
     </div><div id="htg" class="hint"></div>
     <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">${j.owner ? 'Hand off' : 'Assign'}</button></div></form>`, d => {
     const f = $('#hf', d);
-    f.dept.onchange = () => { f.owner.innerHTML = opts(ownersFor(f.dept.value).filter(n => !(eq(n, j.owner) && f.dept.value === j.dept)), '', 'Choose owner'); };
+    f.dept.onchange = () => { f.owner.innerHTML = ownerOpts(f.dept.value, '', 'Choose owner', n => !(eq(n, j.owner) && f.dept.value === j.dept)); };
     f.owner.onchange = () => { const h = S.hours[j.priority] || 24; $('#htg', d).textContent = f.owner.value ? `${f.owner.value} must respond by ${fmt(Date.now() + h * 36e5)}` : ''; };
     f.onsubmit = async ev => {
       ev.preventDefault();
@@ -1061,6 +1113,118 @@ function designDialog(j) {
         deadline: new Date(f.deadline.value).toISOString(), urgentReason: f.urgentReason.value, notes: f.notes.value };
       try { const r = await act(() => call('design', { ref: j.ref, design }), 'Sent to Design Jobs'); mergeJob(r.job); d.remove(); openJob(j.ref); } catch (e) { }
     };
+  });
+}
+
+// ====== TEAM: workload + team members ======
+const canManageTeam = () => ['head', 'depthead'].includes(S.me.role);
+function canManageMember(m) {
+  if (S.me.role === 'head') return true;
+  if (S.me.role !== 'depthead' || eq(m.name, S.me.name)) return false;
+  return m.role === 'member' && m.depts.length > 0 && m.depts.every(d => S.me.depts.includes(d));
+}
+function teamDepts() {
+  const m = S.me;
+  if (m.role === 'head' || m.role === 'hotline') return S.lists.Department || [];
+  return m.depts.filter(d => d !== 'Hotline');
+}
+async function loadTeamList(force) {
+  if (!canManageTeam()) return;
+  if (S.teamList && !force) return;
+  try { S.teamList = await call('staffList'); } catch (e) { S.teamList = null; }
+}
+function renderTeam(v) {
+  const depts = teamDepts(), wide = depts.length > 1;
+  if (!S.teamD || (S.teamD !== 'all' && !depts.includes(S.teamD))) S.teamD = wide && S.me.role !== 'depthead' ? 'all' : depts[0];
+  const shown = S.teamD === 'all' ? depts : [S.teamD];
+  const all = (S.teamList || S.staff.map(x => Object.assign({ active: true }, x)));
+  const cards = shown.map(dept => {
+    const mem = all.filter(m => m.depts.includes(dept)).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+    if (!mem.length && S.teamD === 'all') return '';
+    const loads = mem.map(m => [m, loadOf(m.name)]);
+    const act = loads.filter(x => x[0].active), max = Math.max(4, ...act.map(x => x[1].open));
+    const min = act.length > 1 ? Math.min(...act.map(x => x[1].open)) : -1;
+    const djobs = S.jobs.filter(j => isOpen(j) && j.dept === dept), dOver = djobs.filter(j => flagOf(j) === 'OVERDUE').length;
+    const n = (x, red) => `<span class="n ${!x ? 'z' : red ? 'r' : ''}">${x}</span>`;
+    return `<div class="card"><div class="row" style="margin-bottom:6px"><h3 style="margin:0">${esc(dept)}</h3>
+        <span class="small">${djobs.length} open job${djobs.length === 1 ? '' : 's'}${dOver ? ` · <b class="od">${dOver} overdue</b>` : ''} · ${act.length} member${act.length === 1 ? '' : 's'}</span><span class="sp"></span>
+        ${canManageTeam() && (S.me.role === 'head' || S.me.depts.includes(dept)) ? `<button class="btn pri sm" data-add="${esc(dept)}">＋ Add member</button>` : ''}</div>
+      <div class="mrow h"><span>Member</span><span>Workload</span><span class="n">Open</span><span class="n">Overdue</span><span class="n">P1</span><span class="n">Follow-up</span><span class="n" title="Not responded yet">Waiting</span><span></span></div>
+      ${loads.map(([m, l]) => `<div class="mrow ${m.active ? '' : 'off'}" data-own="${esc(m.name)}">
+          <span class="nm"><b>${esc(m.name)}${m.active && l.open === min ? '<span class="tagl">lightest</span>' : ''}</b><small>${esc(m.roleLabel || 'Member')}${m.active ? '' : ' · switched off'}${l.done30 ? ' · ' + l.done30 + ' done in 30 days' : ''}</small></span>
+          <span class="ldw"><span class="ld"><i class="${loadLevel(l)}" style="width:${m.active ? Math.max(l.open ? 6 : 0, l.open / max * 100) : 0}%"></i></span></span>
+          ${n(l.open)}${n(l.overdue, 1)}${n(l.p1, 1)}${n(l.fu, 1)}${n(l.waiting)}
+          <span>${canManageMember(m) ? `<button class="btn out sm" data-edit="${esc(m.name)}">Edit</button>` : ''}</span>
+          <span class="nums">${esc(loadText(l))}${l.p1 ? ' · ' + l.p1 + ' P1' : ''}${l.fu ? ' · ' + l.fu + ' follow-up due' : ''}${l.waiting ? ' · ' + l.waiting + ' waiting for response' : ''}</span>
+        </div>`).join('') || '<p class="small">No members yet.</p>'}
+    </div>`;
+  }).join('');
+  v.innerHTML = `
+    ${wide ? `<div class="chips">${(S.me.role !== 'depthead' ? [['all', 'All departments']] : []).concat(depts.map(d => [d, d])).map(([k, l]) => `<button class="chip ${S.teamD === k ? 'on' : ''}" data-td="${esc(k)}">${esc(l)}</button>`).join('')}</div>` : ''}
+    <p class="small" style="margin-top:0">Open jobs per person right now. Tap a person to see their jobs. <span style="color:#12b76a">■</span> light · <span style="color:#f79009">■</span> 5+ open · <span style="color:var(--red)">■</span> overdue or 8+ open.</p>
+    <div class="team">${cards || '<div class="card empty">No team members found.</div>'}</div>`;
+  $$('[data-td]', v).forEach(b => b.onclick = () => { S.teamD = b.dataset.td; renderTeam(v); });
+  $$('.mrow[data-own]', v).forEach(r => r.onclick = e => { if (e.target.closest('button')) return; S.ownerF = r.dataset.own; S.tab = 'jobs'; S.scope = 'all'; S.statusF = ''; S.q = ''; render(); });
+  $$('[data-edit]', v).forEach(b => b.onclick = () => memberDialog((S.teamList || []).find(m => m.name === b.dataset.edit) || all.find(m => m.name === b.dataset.edit)));
+  $$('[data-add]', v).forEach(b => b.onclick = () => memberDialog(null, b.dataset.add));
+  if (canManageTeam() && !S.teamList) loadTeamList().then(() => { if (S.tab === 'team' && S.teamList) renderTeam(v); });
+}
+function memberDialog(m, dept) {
+  const isNew = !m, head = S.me.role === 'head';
+  const deptChoices = head ? (S.lists.Department || []).concat(['Hotline']) : S.me.depts.filter(d => d !== 'Hotline');
+  const cur = m ? m.depts : [dept || deptChoices[0]];
+  const roles = head ? [['member', 'Member'], ['depthead', 'Department Head'], ['hotline', 'Hotline'], ['head', 'Head of Support / Management']] : [['member', 'Member']];
+  dialog(`<h3>${isNew ? 'Add team member' : 'Edit ' + esc(m.name)}</h3>
+    <form id="mf" autocomplete="off"><div class="grid">
+      ${isNew ? `<label class="f full">Name <span class="req">*</span><input name="name" required maxlength="40" placeholder="As it should appear in the app, e.g. Nuwan P"></label>` : ''}
+      <div class="f full">Department(s) <span class="req">*</span><div class="checks">${deptChoices.map(d => `<label><input type="checkbox" name="dept" value="${esc(d)}" ${cur.includes(d) ? 'checked' : ''}>${esc(d)}</label>`).join('')}</div></div>
+      <label class="f">Role<select name="role" ${roles.length === 1 ? 'disabled' : ''}>${roles.map(([k, l]) => `<option value="${k}" ${(m ? m.role : 'member') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="f">Email<input name="email" inputmode="email" value="${esc(m ? m.email || '' : '')}" placeholder="name@regen.lk"></label>
+      <label class="f">WhatsApp<input name="whatsapp" type="tel" inputmode="tel" value="${esc(m ? m.whatsapp || '' : '')}" placeholder="07X XXX XXXX"></label>
+      ${isNew ? '' : `<label class="f">Status<select name="active"><option value="1" ${m.active ? 'selected' : ''}>Active</option><option value="0" ${m.active ? '' : 'selected'}>Switched off (can't sign in)</option></select></label>`}
+    </div>
+    <p class="hint">${isNew ? 'A PIN is created for them. If you add an email, they get a welcome email with the link and PIN (you are copied).' : 'Names cannot be changed because jobs are linked to them. To remove someone, switch them off.'}</p>
+    <div class="row" style="margin-top:12px">${isNew ? '' : '<button type="button" class="btn out" id="mpin">Reset PIN</button>'}<span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">${isNew ? 'Add member' : 'Save'}</button></div></form>`, d => {
+    const f = $('#mf', d);
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const member = { isNew, name: isNew ? f.name.value.trim() : m.name, depts: $$('input[name="dept"]:checked', f).map(i => i.value),
+        role: f.role.value, email: f.email.value.trim(), whatsapp: f.whatsapp.value.trim(), active: isNew ? true : f.active.value === '1' };
+      if (!member.depts.length) return toast('Tick at least one department', true);
+      try {
+        const r = await act(() => call('staffSave', { member }), isNew ? member.name + ' added' : 'Saved');
+        await afterTeamChange(r.staff);
+        d.remove();
+        if (r.pin) pinDialog2(r.name, r.pin, member.whatsapp, true);
+      } catch (e) { }
+    };
+    const rp = $('#mpin', d);
+    if (rp) rp.onclick = async () => {
+      if (!confirmInline(rp, 'Tap again to reset')) return;
+      try { const r = await act(() => call('staffPin', { name: m.name }), 'New PIN created'); d.remove(); pinDialog2(r.name, r.pin, m.whatsapp, false); } catch (e) { }
+    };
+  });
+}
+function confirmInline(btn, msg) {   // first tap asks, second tap confirms (no browser pop-ups)
+  if (btn.dataset.sure) return true;
+  btn.dataset.sure = '1'; btn.textContent = msg; setTimeout(() => { delete btn.dataset.sure; btn.textContent = 'Reset PIN'; }, 4000);
+  return false;
+}
+async function afterTeamChange(list) {
+  S.teamList = list;
+  try { const d = await call('boot'); S.staff = d.staff; S.jobs = d.jobs; } catch (e) { }
+  if (S.tab === 'team') renderView();
+}
+function pinDialog2(name, pin, wa, isNew) {
+  const link = location.origin + location.pathname;
+  const text = `Regen Hotline${isNew ? ' — you have been added' : ' — new PIN'}\nOpen: ${link}\nName: ${name}\nPIN: ${pin}\nInstall it (Chrome ⋮ → Install app) and tap 🔔 to turn on notifications.`;
+  const num = waNum(wa);
+  dialog(`<h3>${isNew ? esc(name) + ' added' : 'New PIN for ' + esc(name)}</h3>
+    <div class="nbox ok" style="font-size:16px">PIN: <b style="font-size:22px;letter-spacing:3px">${esc(pin)}</b></div>
+    <p class="small">Give this PIN to ${esc(name)}. ${isNew ? 'They sign in by choosing their name and typing the PIN.' : 'The old PIN no longer works.'}</p>
+    <div class="row">${num ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(num, text))}">Send on WhatsApp</a>` : ''}
+      <button class="btn out" id="pcopy">Copy message</button><span class="sp"></span><button class="btn pri" data-close>Done</button></div>`, d => {
+    $('#pcopy', d).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(text).then(() => toast('Copied')); };
   });
 }
 

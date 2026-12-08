@@ -476,7 +476,7 @@ function deviceName() {
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Device';
   return os + (isStandalone() ? ' · installed app' : ' · browser') + ' · ' + new Date().toLocaleDateString('en-GB');
 }
-function initPush() { PUSH.done = initPushRun().finally(() => { setBell(); if ($('#pushPanel')) openNotify(); }); return PUSH.done; }
+function initPush() { PUSH.done = initPushRun().finally(() => { setBell(); if ($('#pushDlg')) openNotify(); }); return PUSH.done; }
 async function initPushRun() {
   PUSH.state = 'unknown'; PUSH.err = '';
   if (!pushSupported()) { PUSH.state = 'unsupported'; return; }

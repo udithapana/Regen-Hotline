@@ -86,6 +86,8 @@ label.f .req{color:var(--red)}
 .tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .tools .in{margin:0;flex:1;min-width:180px}
 .tools select.in{flex:0 0 auto;width:auto}
+.exp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px}
+.exp .small{flex:1;min-width:120px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
 .job{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 16px;cursor:pointer;overflow:hidden}
 .job:hover{border-color:#b9c0cc}
@@ -815,14 +817,7 @@ function urgency(j) {
 function renderJobs(v) {
   const scopes = scopesFor();
   if (!scopes.some(s => s[0] === S.scope)) S.scope = scopes[0][0];
-  let rows = S.jobs.filter(j => inScope(j, S.scope));
-  if (S.statusF) rows = rows.filter(j => j.status === S.statusF);
-  if (S.q) {
-    const q = S.q.toLowerCase(), qd = q.replace(/\D/g, '');
-    rows = rows.filter(j => [j.ref, j.customer, j.contact, j.site, j.desc, j.owner, j.dept, j.me, j.category, j.equipment, j.latest, j.djRef].join(' ').toLowerCase().includes(q) || (qd.length >= 4 && waNum(j.mobile).includes(qd.replace(/^0/, ''))));
-  }
-  if (S.sort === 'urgent') rows.sort((a, b) => { const x = urgency(a), y = urgency(b); return x[0] - y[0] || x[1] - y[1] || String(x[2]).localeCompare(String(y[2])); });
-  else rows.sort((a, b) => String(b.createdAt || b.dateRec).localeCompare(String(a.createdAt || a.dateRec)) || String(b.ref).localeCompare(String(a.ref)));
+  const rows = viewRows();
   const cnt = sc => S.jobs.filter(j => inScope(j, sc)).length;
   v.innerHTML = `
     <div class="chips">${scopes.map(([k, l]) => { const c = cnt(k); const w = (k === 'overdue' || k === 'unassigned') && c > 0; return `<button class="chip ${S.scope === k ? 'on' : ''} ${w ? 'warn' : ''}" data-sc="${k}">${esc(l)}<span class="c">${c}</span></button>`; }).join('')}</div>
@@ -831,12 +826,32 @@ function renderJobs(v) {
       <select class="in" id="sf">${opts(S.lists.Status || [], S.statusF, 'Any status')}</select>
       <select class="in" id="so"><option value="urgent" ${S.sort === 'urgent' ? 'selected' : ''}>Most urgent first</option><option value="new" ${S.sort === 'new' ? 'selected' : ''}>Newest first</option></select>
     </div>
+    <div class="exp"><span class="small">${rows.length} job${rows.length === 1 ? '' : 's'} in this view</span>
+      <button class="btn out sm" id="xr" ${rows.length ? '' : 'disabled'}>⬇ Report (PDF)</button><button class="btn out sm" id="xx" ${rows.length ? '' : 'disabled'}>⬇ Excel</button></div>
     <div class="list">${rows.map(jobCard).join('') || `<div class="card empty" style="grid-column:1/-1">No jobs here${S.scope === 'mine' ? ' — nothing assigned to you right now 👍' : ''}.</div>`}</div>`;
   $$('.chip', v).forEach(b => b.onclick = () => { S.scope = b.dataset.sc; S.showClosed = false; renderJobs(v); });
   $('#q').oninput = e => { S.q = e.target.value; clearTimeout(renderJobs.t); renderJobs.t = setTimeout(() => { renderJobs(v); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); };
   $('#sf').onchange = e => { S.statusF = e.target.value; renderJobs(v); };
   $('#so').onchange = e => { S.sort = e.target.value; renderJobs(v); };
   $$('.job', v).forEach(c => c.onclick = () => openJob(c.dataset.ref));
+  $('#xr').onclick = () => downloadReport(viewRows(), viewTitle());
+  $('#xx').onclick = () => downloadExcel(viewRows(), viewTitle());
+}
+/** The jobs shown in the Jobs list right now (tab filter + status + search + sort). */
+function viewRows() {
+  let rows = S.jobs.filter(j => inScope(j, S.scope));
+  if (S.statusF) rows = rows.filter(j => j.status === S.statusF);
+  if (S.q) {
+    const q = S.q.toLowerCase(), qd = q.replace(/\D/g, '');
+    rows = rows.filter(j => [j.ref, j.customer, j.contact, j.site, j.desc, j.owner, j.dept, j.me, j.category, j.equipment, j.latest, j.djRef].join(' ').toLowerCase().includes(q) || (qd.length >= 4 && waNum(j.mobile).includes(qd.replace(/^0/, ''))));
+  }
+  if (S.sort === 'urgent') rows.sort((a, b) => { const x = urgency(a), y = urgency(b); return x[0] - y[0] || x[1] - y[1] || String(x[2]).localeCompare(String(y[2])); });
+  else rows.sort((a, b) => String(b.createdAt || b.dateRec).localeCompare(String(a.createdAt || a.dateRec)) || String(b.ref).localeCompare(String(a.ref)));
+  return rows;
+}
+function viewTitle() {
+  const sc = (scopesFor().find(x => x[0] === S.scope) || [, 'Jobs'])[1];
+  return sc + (S.statusF ? ' · status ' + S.statusF : '') + (S.q ? ' · search "' + S.q + '"' : '');
 }
 function jobCard(j) {
   const fl = flagOf(j);
@@ -1049,6 +1064,255 @@ function designDialog(j) {
   });
 }
 
+// ====== DOWNLOADS: REPORT (PDF) AND EXCEL ======
+const LIBS = {
+  pdf: ['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'],
+  xlsx: ['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js']
+};
+const libP = {};
+function needLib(k) {
+  if (!libP[k]) libP[k] = LIBS[k].reduce((p, u) => p.then(() => loadScript(u)), Promise.resolve()).catch(e => { delete libP[k]; throw e; });
+  return libP[k];
+}
+const COPYRIGHT = '© ' + new Date().getFullYear() + ' Regen Renewables (Pvt) Ltd. All rights reserved. Confidential — for internal use of Regen Renewables (Pvt) Ltd. only. Not to be copied or shared without written permission.';
+const allRowsSorted = () => S.jobs.slice().sort((a, b) => String(b.ref).localeCompare(String(a.ref)));
+const fileDay = () => slNow().day;
+const ageDays = j => j.dateRec ? Math.max(0, Math.floor((new Date(j.closedDate || Date.now()) - new Date(j.dateRec + 'T00:00:00+05:30')) / 864e5)) : '';
+function countBy(rows, key, order) {
+  const m = {}; rows.forEach(j => { const k = j[key] || '(blank)'; m[k] = (m[k] || 0) + 1; });
+  return (order || []).filter(k => m[k]).concat(Object.keys(m).filter(k => !(order || []).includes(k))).map(k => [k, m[k]]);
+}
+/** Figures for the report / Excel summary. Completed (Resolved / Closed) jobs are only counted. */
+function reportFigures(rows) {
+  const open = rows.filter(isOpen), opp = rows.filter(j => j.opp === 'Yes');
+  const owners = {}; open.forEach(j => { if (!j.owner) return; const o = owners[j.owner] || (owners[j.owner] = [0, 0]); o[0]++; if (flagOf(j) === 'OVERDUE') o[1]++; });
+  const mes = {}; opp.forEach(j => { const n = j.oppMe || '(not set)'; const o = mes[n] || (mes[n] = [0, 0]); o[0]++; o[1] += Number(j.oppValue) || 0; });
+  const oppVal = opp.reduce((a, j) => a + (Number(j.oppValue) || 0), 0);
+  return {
+    open,
+    kpis: [['Open jobs', open.length], ['P1 Critical open', open.filter(j => j.priority === 'P1 Critical').length],
+      ['Overdue', open.filter(j => flagOf(j) === 'OVERDUE').length], ['Follow-up due', open.filter(j => flagOf(j) === 'FOLLOW-UP DUE').length],
+      ['Not assigned', open.filter(j => !j.owner).length], ['Completed jobs', rows.length - open.length],
+      ['Sales opportunities', opp.length], ['Opportunity value (LKR)', oppVal]],
+    charts: [
+      ['Open jobs by department', countBy(open, 'dept', S.lists.Department).map(([n, v]) => [n, v])],
+      ['Open jobs by owner (red = overdue)', Object.entries(owners).sort((a, b) => b[1][0] - a[1][0]).map(([n, o]) => [n, o[0], o[0] + (o[1] ? ' (' + o[1] + ')' : ''), o[1]])],
+      ['Open jobs by category', countBy(open, 'category', S.lists.Category)],
+      ['Open jobs by status', countBy(open, 'status', S.lists.Status)],
+      ['Open jobs by channel', countBy(open, 'channel', S.lists.Channel)],
+      ['Opportunities by ME (LKR)', Object.entries(mes).sort((a, b) => b[1][1] - a[1][1]).map(([n, o]) => [n, o[1], o[0] + ' · ' + (o[1] / 1e6).toFixed(2) + 'M'])]
+    ]
+  };
+}
+async function imgData(src) {
+  const blob = await (await fetch(src)).blob();
+  const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = url; });
+  return { url, w: im.naturalWidth, h: im.naturalHeight };
+}
+// jsPDF's built-in font covers Latin-1 only
+const pdfText = v => String(v === undefined || v === null ? '' : v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+  .replace(/[–—]/g, '-').replace(/→/g, '->').replace(/…/g, '...').replace(/[^\x09\x0A\x0D\x20-\xFF]/g, '');
+function saveBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+
+/** One dashboard-style bar chart drawn straight into the PDF. pairs: [label, value, shownText?, redPart?] */
+function pdfBars(doc, x, y, w, h, title, pairs) {
+  doc.setDrawColor(228, 231, 236); doc.setLineWidth(0.2); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, w, h, 1.5, 1.5, 'FD');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(16, 24, 40); doc.text(pdfText(title), x + 3, y + 5.5);
+  if (!pairs.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(152, 162, 179); doc.text('No data', x + 3, y + 13); return; }
+  const maxRows = 8;
+  let list = pairs.slice();
+  if (list.length > maxRows) { const rest = list.slice(maxRows - 1); list = list.slice(0, maxRows - 1).concat([['Others (' + rest.length + ')', rest.reduce((a, r) => a + r[1], 0)]]); }
+  const top = y + 9, rowH = Math.min(5.6, (h - 11) / list.length), labW = w * 0.36, valW = 17;
+  const barX = x + 3 + labW, barW = w - 6 - labW - valW, max = Math.max(1, ...list.map(r => r[1]));
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+  list.forEach(([n, v, shown, red], i) => {
+    const yy = top + i * rowH, bh = Math.min(3.4, rowH * 0.68);
+    doc.setTextColor(71, 84, 103); doc.text(doc.splitTextToSize(pdfText(n), labW - 2)[0], x + 3, yy + bh - 0.6);
+    doc.setFillColor(242, 244, 247); doc.rect(barX, yy, barW, bh, 'F');
+    doc.setFillColor(34, 48, 90); doc.rect(barX, yy, Math.max(0.6, barW * v / max), bh, 'F');
+    if (red) { doc.setFillColor(217, 45, 32); doc.rect(barX, yy, barW * red / max, bh, 'F'); }
+    doc.setTextColor(16, 24, 40); doc.setFont('helvetica', 'bold');
+    doc.text(pdfText(shown !== undefined ? shown : v), x + w - 3, yy + bh - 0.6, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+  });
+}
+
+async function downloadReport(rows, title) {
+  if (!rows.length) return toast('No jobs to put in the report', true);
+  busy(true);
+  try {
+    await needLib('pdf');
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 10;
+    const F = reportFigures(rows), open = F.open.slice().sort((a, b) => { const x = urgency(a), y = urgency(b); return x[0] - y[0] || x[1] - y[1] || String(x[2]).localeCompare(String(y[2])); });
+    let logo = null; try { logo = await imgData('regen-logo.png'); } catch (e) { }
+    // ---- page 1: header, figures, dashboard graphs
+    if (logo) doc.addImage(logo.url, 'PNG', M, 8, 24, 24 * logo.h / logo.w);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(22, 33, 58);
+    doc.text('Regen Hotline - Customer Support Report', M + 28, 14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(71, 84, 103);
+    doc.text(pdfText(title), M + 28, 20);
+    doc.text(pdfText('Prepared by ' + S.me.name + ' on ' + fmt(new Date(), true) + ' · ' + open.length + ' open job' + (open.length === 1 ? '' : 's') + ' · ' + (rows.length - open.length) + ' completed'), M + 28, 25);
+    const bw = (W - 2 * M - 7 * 2) / 8;
+    F.kpis.forEach(([l, v], i) => {
+      const x = M + i * (bw + 2), y = 31, red = (l === 'Overdue' || l === 'P1 Critical open') && v > 0, grn = l === 'Completed jobs';
+      if (red) doc.setFillColor(244, 204, 204); else if (grn) doc.setFillColor(217, 234, 211); else doc.setFillColor(242, 244, 247);
+      doc.roundedRect(x, y, bw, 14, 1.5, 1.5, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(l.startsWith('Opportunity value') ? 10 : 13);
+      if (red) doc.setTextColor(156, 0, 6); else doc.setTextColor(16, 24, 40);
+      doc.text(pdfText(Number(v).toLocaleString('en-US')), x + 2.5, y + 6.5);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(71, 84, 103); doc.text(pdfText(l), x + 2.5, y + 11.5);
+    });
+    // chart boxes sized to their content (at most 8 bars each)
+    const cw = (W - 2 * M - 2 * 5) / 3, most = Math.max(1, ...F.charts.map(c => Math.min(8, c[1].length)));
+    const chH = Math.min((H - 50 - 16 - 5) / 2, 13 + most * 5.6);
+    F.charts.forEach(([t, pairs], i) => pdfBars(doc, M + (i % 3) * (cw + 5), 50 + Math.floor(i / 3) * (chH + 5), cw, chH, t, pairs));
+    // ---- open jobs table (completed jobs are only counted above); starts on page 1 when there is room
+    let ty = 50 + 2 * chH + 5 + 9;
+    if (H - 16 - ty < 45) { doc.addPage(); ty = 13; } else ty += 1;
+    const firstTablePage = doc.internal.getNumberOfPages();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(22, 33, 58);
+    doc.text(pdfText('Open jobs (' + open.length + ')'), M, ty);
+    if (!open.length) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(71, 84, 103); doc.text('No open jobs in this view.', M, ty + 7);
+    } else {
+      const head = [['Ref No.', 'Received', 'Customer / Site', 'Contact', 'Category', 'Priority', 'Status', 'Owner (Dept)', 'Respond by', 'Flag', 'Age (d)', 'Latest action / Next action']];
+      const body = open.map(j => [j.ref, fmtDay(j.dateRec), j.customer + (j.site ? '\n' + j.site : ''), [j.contact, j.mobile].filter(Boolean).join('\n'),
+        j.category, j.priority, j.status, j.owner ? j.owner + '\n(' + j.dept + ')' : 'Not assigned',
+        j.targetBy ? fmt(j.targetBy) + (j.respondedAt ? '\nresponded' : '') : '', flagOf(j), ageDays(j),
+        [j.latest, j.nextAction ? 'Next: ' + j.nextAction : '', j.followUp ? 'Follow-up: ' + fmtDay(j.followUp) : ''].filter(Boolean).join('\n')].map(pdfText));
+      doc.autoTable({
+        head, body, startY: ty + 4, margin: { left: M, right: M, top: 14, bottom: 16 }, theme: 'grid', rowPageBreak: 'avoid',
+        styles: { font: 'helvetica', fontSize: 7, cellPadding: 1.4, overflow: 'linebreak', valign: 'middle', lineColor: [208, 213, 221], lineWidth: 0.1, textColor: [16, 24, 40] },
+        headStyles: { fillColor: [31, 78, 120], textColor: 255, fontStyle: 'bold', halign: 'center' },
+        alternateRowStyles: { fillColor: [193, 228, 245] },
+        columnStyles: { 0: { cellWidth: 28, fontStyle: 'bold' }, 1: { cellWidth: 17 }, 2: { cellWidth: 34 }, 3: { cellWidth: 24 }, 4: { cellWidth: 23 }, 5: { cellWidth: 15 }, 6: { cellWidth: 18 },
+          7: { cellWidth: 22 }, 8: { cellWidth: 20 }, 9: { cellWidth: 22, halign: 'center' }, 10: { cellWidth: 10, halign: 'center' }, 11: { cellWidth: 'auto' } },
+        didParseCell: d => {   // same colours as the Support Register
+          if (d.section !== 'body') return;
+          const t = d.cell.raw;
+          if (d.column.index === 5 && t === 'P1 Critical') { d.cell.styles.fillColor = [234, 153, 153]; d.cell.styles.fontStyle = 'bold'; }
+          if (d.column.index === 9) {
+            if (t === 'OVERDUE') { d.cell.styles.fillColor = [244, 204, 204]; d.cell.styles.textColor = [156, 0, 6]; d.cell.styles.fontStyle = 'bold'; }
+            else if (t === 'FOLLOW-UP DUE') { d.cell.styles.fillColor = [252, 229, 205]; d.cell.styles.fontStyle = 'bold'; }
+            else if (t === 'ON TRACK') d.cell.styles.fillColor = [217, 234, 211];
+          }
+        },
+        didDrawPage: d => {
+          if (doc.internal.getCurrentPageInfo().pageNumber > firstTablePage) {
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(22, 33, 58);
+            doc.text(pdfText('Regen Hotline - Customer Support Report · ' + title + ' · open jobs (continued)'), M, 9);
+          }
+        }
+      });
+    }
+    // ---- footer on every page: Regen copyright / confidentiality + page numbers
+    const n = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i);
+      doc.setDrawColor(208, 213, 221); doc.setLineWidth(0.2); doc.line(M, H - 11, W - M, H - 11);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(102, 112, 133);
+      doc.text(pdfText(COPYRIGHT), M, H - 7, { maxWidth: W - 2 * M - 25 });
+      doc.text('Page ' + i + ' of ' + n, W - M, H - 7, { align: 'right' });
+    }
+    doc.save('Regen-Hotline-Report-' + fileDay() + '.pdf');
+    toast('Report downloaded');
+  } catch (e) { toast('Could not make the report: ' + e.message, true); }
+  finally { busy(false); }
+}
+
+// Same columns, widths and colours as the "Support Register" tab in Google Drive
+const XL_COLS = [ // [key, header, width, type]
+  ['ref', 'Ref No.', 18], ['dateRec', 'Date Received', 13, 'date'], ['timeRec', 'Time Received', 11], ['channel', 'Channel', 16], ['receivedBy', 'Received By', 12.1],
+  ['customer', 'Customer / Company', 25], ['contact', 'Contact Person', 20], ['mobile', 'Mobile', 14], ['email', 'Email', 24], ['site', 'Site / Location', 22],
+  ['existing', 'Existing Customer?', 15], ['me', 'Account / ME', 16], ['category', 'Category', 27], ['priority', 'Priority', 13], ['desc', 'Request / Problem Description', 38],
+  ['equipment', 'Equipment / System', 20], ['dept', 'Assigned Department', 14], ['owner', 'Assigned Owner', 18], ['assignedAt', 'Date & Time Assigned', 20, 'dt'],
+  ['targetBy', 'Target Response By', 17, 'dt'], ['status', 'Status', 14], ['lastUpdate', 'Last Update Date', 17, 'dt'], ['latest', 'Latest Action / Comment', 36],
+  ['nextAction', 'Next Action', 30], ['followUp', 'Next Follow-up Date', 18, 'date'], ['opp', 'Opportunity?', 14], ['oppType', 'Opportunity Type', 26], ['oppMe', 'Opportunity ME', 14.6],
+  ['oppValue', 'Estimated Opportunity Value (LKR)', 13.2, 'num'], ['pipelineRef', 'Sales Pipeline Ref', 18], ['resolution', 'Resolution', 34], ['informed', 'Customer Informed?', 17],
+  ['closedDate', 'Closed Date', 17, 'dt'], ['closedBy', 'Closed By', 18], ['_age', 'Ageing (Days)', 13, 'int'], ['_flag', 'Overdue Flag', 17],
+  ['djRef', 'Design Job Ref', 15], ['djStatus', 'Design Status', 14], ['respondedAt', 'First Response At', 18, 'dt']
+];
+function xlVal(j, c) {   // dates are written as Sri Lanka clock time
+  if (c[0] === '_age') return ageDays(j);
+  if (c[0] === '_flag') return isOpen(j) ? flagOf(j) : '';
+  const v = j[c[0]];
+  if (v === '' || v === undefined || v === null) return null;
+  if (c[3] === 'date') { const d = new Date(String(v) + 'T00:00:00Z'); return isNaN(d) ? v : d; }
+  if (c[3] === 'dt') { const d = new Date(v); return isNaN(d) ? v : new Date(d.getTime() + 330 * 6e4); }
+  if (c[3] === 'num') return Number(v) || 0;
+  return String(v);
+}
+const XF = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
+async function downloadExcel(rows, title) {
+  if (!rows.length) return toast('No jobs to download', true);
+  busy(true);
+  try {
+    await needLib('xlsx');
+    const wb = new window.ExcelJS.Workbook();
+    wb.creator = S.me.name; wb.company = 'Regen Renewables (Pvt) Ltd.'; wb.title = 'Regen Hotline - ' + title; wb.created = new Date();
+    const font = { name: 'Carlito', size: 11 };
+    const footer = '&L&8' + COPYRIGHT.replace(/&/g, '&&') + '&R&8Page &P of &N';
+    // ---- Support Register (same look as Google Drive)
+    const ws = wb.addWorksheet('Support Register', { views: [{ state: 'frozen', ySplit: 1 }],
+      pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, headerFooter: { oddFooter: footer } });
+    ws.columns = XL_COLS.map(c => ({ header: c[1], key: c[0], width: c[2] }));
+    rows.forEach(j => ws.addRow(XL_COLS.map(c => xlVal(j, c))));
+    const hdr = ws.getRow(1); hdr.height = 27;
+    hdr.eachCell(c => { c.fill = XF('1F4E78'); c.font = Object.assign({}, font, { bold: true, color: { argb: 'FFFFFFFF' } }); c.alignment = { wrapText: true, horizontal: 'center', vertical: 'middle' }; });
+    const col = k => XL_COLS.findIndex(c => c[0] === k) + 1;
+    for (let r = 2; r <= rows.length + 1; r++) {
+      const row = ws.getRow(r), j = rows[r - 2];
+      const band = r % 2 === 0 ? XF('C1E4F5') : null;                       // blue / white rows
+      const odRow = isOpen(j) && flagOf(j) === 'OVERDUE' ? XF('FCE4E4') : null; // whole overdue row light red
+      XL_COLS.forEach((c, i) => {
+        const cell = row.getCell(i + 1);
+        cell.font = Object.assign({}, font); cell.alignment = { wrapText: true, vertical: 'middle' };
+        if (odRow || band) cell.fill = odRow || band;
+        if (c[3] === 'date') cell.numFmt = 'dd-mmm-yyyy';
+        if (c[3] === 'dt') cell.numFmt = 'dd-mmm-yyyy hh:mm';
+        if (c[3] === 'num') cell.numFmt = '#,##0';
+      });
+      const pr = row.getCell(col('priority')), st = row.getCell(col('status')), op = row.getCell(col('opp')), fl = row.getCell(col('_flag'));
+      if (pr.value === 'P1 Critical') { pr.fill = XF('EA9999'); pr.font = Object.assign({}, font, { bold: true }); }
+      if (st.value === 'Closed') st.fill = XF('D9EAD3');
+      if (op.value === 'Yes') { op.fill = XF('CFE2F3'); op.font = Object.assign({}, font, { bold: true }); }
+      if (fl.value === 'OVERDUE') { fl.fill = XF('F4CCCC'); fl.font = Object.assign({}, font, { bold: true, color: { argb: 'FF9C0006' } }); }
+      else if (fl.value === 'FOLLOW-UP DUE') { fl.fill = XF('FCE5CD'); fl.font = Object.assign({}, font, { bold: true }); }
+      else if (fl.value === 'ON TRACK') fl.fill = XF('D9EAD3');
+    }
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: rows.length + 1, column: XL_COLS.length } };
+    // ---- Summary
+    const F = reportFigures(rows);
+    const sm = wb.addWorksheet('Summary', { pageSetup: { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, headerFooter: { oddFooter: footer } });
+    sm.columns = [{ width: 38 }, { width: 18 }, { width: 18 }];
+    const put = (vals, style) => { const r = sm.addRow(vals); r.eachCell(c => { c.font = Object.assign({}, font, style && style.font); if (style && style.fill) c.fill = style.fill; c.alignment = { vertical: 'middle', wrapText: !!(style && style.wrap) }; }); return r; };
+    put(['Regen Hotline - Customer Support'], { font: { bold: true, size: 14, color: { argb: 'FF16213A' } } });
+    put([title], { font: { color: { argb: 'FF475467' } } });
+    put(['Prepared by ' + S.me.name + ' on ' + fmt(new Date(), true)], { font: { color: { argb: 'FF475467' } } });
+    sm.addRow([]);
+    const table = (h, list, fmtV) => {
+      put(h, { font: { bold: true, color: { argb: 'FFFFFFFF' } }, fill: XF('1F4E78') });
+      list.forEach((r, i) => { const row = put(r, i % 2 === 0 ? { fill: XF('C1E4F5') } : null); if (fmtV) row.getCell(2).numFmt = '#,##0'; });
+      sm.addRow([]);
+    };
+    table(['Summary', 'Value'], F.kpis, true);
+    F.charts.forEach(([t, pairs]) => table([t.replace(' (red = overdue)', ''), t.startsWith('Opportunities') ? 'LKR' : 'Jobs'].concat(t.includes('owner') ? ['Overdue'] : t.startsWith('Opportunities') ? ['Count'] : []),
+      pairs.map(p => t.includes('owner') ? [p[0], p[1], p[3] || 0] : t.startsWith('Opportunities') ? [p[0], p[1], Number(String(p[2]).split(' ')[0])] : [p[0], p[1]]), true));
+    const cr = put([COPYRIGHT], { font: { italic: true, size: 9, color: { argb: 'FF667085' } }, wrap: true });
+    sm.mergeCells(cr.number, 1, cr.number, 3); cr.height = 30;
+    const buf = await wb.xlsx.writeBuffer();
+    saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Regen-Hotline-Jobs-' + fileDay() + '.xlsx');
+    toast('Excel downloaded');
+  } catch (e) { toast('Could not make the Excel file: ' + e.message, true); }
+  finally { busy(false); }
+}
+
 // ====== DASHBOARD ======
 function bars(pairs, red) {
   const max = Math.max(1, ...pairs.map(p => p[1]));
@@ -1072,6 +1336,8 @@ function renderDash(v) {
   const resp = J.filter(j => j.respondedAt && j.assignedAt && j.respondedAt !== j.assignedAt); // migrated cases have no real response time
   const onTime = resp.filter(j => new Date(j.respondedAt) <= new Date(j.targetBy)).length;
   v.innerHTML = `
+    <div class="exp"><span class="small">All ${J.length} jobs (open and closed)</span>
+      <button class="btn out sm" id="xr">⬇ Report (PDF)</button><button class="btn out sm" id="xx">⬇ Excel</button></div>
     <div class="kpis">${k.map(([l, n, c, sc]) => `<div class="kpi ${c}" data-sc="${sc}"><div class="v">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join('')}
       <div class="kpi grn"><div class="v">${resp.length ? Math.round(onTime / resp.length * 100) + '%' : '—'}</div><div class="l">Responded on time (${resp.length} jobs)</div></div></div>
     <div class="dgrid">
@@ -1082,6 +1348,8 @@ function renderDash(v) {
       <div class="card"><h3>Opportunities by ME</h3>${bars(Object.entries(mes).sort((a, b) => b[1][1] - a[1][1]).map(([n, o]) => [n, o[1], o[0] + ' · ' + (o[1] / 1e6).toFixed(2) + 'M']))}</div>
       <div class="card"><h3>Cases by channel</h3>${bars(by(J, 'channel', S.lists.Channel))}</div>
     </div>`;
+  $('#xr').onclick = () => downloadReport(allRowsSorted(), 'All jobs');
+  $('#xx').onclick = () => downloadExcel(allRowsSorted(), 'All jobs');
   $$('.kpi[data-sc]', v).forEach(e => e.onclick = () => { S.tab = 'jobs'; S.scope = e.dataset.sc; S.statusF = ''; S.q = ''; render(); });
 }
 

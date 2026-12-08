@@ -29,6 +29,13 @@ header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;paddin
 .ibtn{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:10px;height:36px;min-width:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ibtn:hover{background:rgba(255,255,255,.18)}
 .ibtn.bell{position:relative}
+.ibtn.inst{background:var(--green);font-weight:700}
+.ibtn.inst:hover{background:var(--green-ink)}
+@media (max-width:600px){.ibtn .lbl{display:none}}
+ol.steps{margin:6px 0 8px;padding-left:20px;font-size:14px}
+ol.steps li{margin:4px 0}
+.howto{background:var(--grey-bg);border-radius:10px;padding:10px 12px;margin:8px 0}
+.howto b.h{display:block;margin-bottom:2px}
 .ibtn.bell.on{color:#9ff0c2}
 .bell-dot{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#f79009;box-shadow:0 0 0 2px var(--navy)}
 .nbox{border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
@@ -174,7 +181,7 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--ink2);padding:6p
 const API_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbzrrWWHo5gay7n06wueZ5OWNoSlnNpFEwEl4Lh5OOv-eEgyp_Td6z95oBbs-sIKGX-mQw/exec';
 const APP_VERSION = '1.0';
 // localStorage keys — this app's own keys only (several apps share udithapana.github.io)
-const LS = { api: 'rhl_api', auth: 'rhl_auth', name: 'rhl_name', push: 'rhl_push' };
+const LS = { api: 'rhl_api', auth: 'rhl_auth', name: 'rhl_name', push: 'rhl_push', installed: 'rhl_installed' };
 const CLOSED = ['Resolved', 'Closed'];
 const DJ_PRIORITIES = ['Very Urgent', 'Urgent', 'High', 'Normal', 'Low'];
 const DJ_DELIVERABLES = ['Roof layout', 'SLD', 'Structure', 'BOQ', 'Proposal', 'Yield report'];
@@ -323,6 +330,7 @@ async function renderLogin() {
       </details>
     </form>
     <p class="small" style="text-align:center;margin-top:14px">Ask Hotline or Head of Support for your PIN.</p>
+    <button type="button" class="btn out instbtn" id="lins" style="width:100%;display:${canInstall() ? '' : 'none'}">⬇ Install Regen Hotline on this phone</button>
   </div></main>${footerHtml()}`;
   const loadNames = async () => {
     const sel = $('#ln');
@@ -332,6 +340,7 @@ async function renderLogin() {
       sel.innerHTML = '<option value="">Choose your name</option>' + names.map(n => `<option ${n === last ? 'selected' : ''}>${esc(n)}</option>`).join('');
     } catch (e) { sel.innerHTML = `<option value="">${esc(e.message)}</option>`; }
   };
+  $('#lins').onclick = installApp;
   $('#lsv').onclick = () => { S.api = $('#la').value.trim(); lsSet(LS.api, S.api); loadNames(); };
   $('#lf').onsubmit = async ev => {
     ev.preventDefault();
@@ -372,6 +381,7 @@ function render() {
   <header>
     <div class="hrow">
       <div class="brand"><img src="regen-logo.png" alt=""><div><b>Regen Hotline</b><small>${esc(S.me.name)} · ${esc(interfaceName())}</small></div></div>
+      <button class="ibtn inst instbtn" id="ins" title="Install the app" aria-label="Install the app" style="display:none">⬇<span class="lbl">Install</span></button>
       <button class="ibtn bell" id="bl" title="Notifications" aria-label="Notifications">🔔<i class="bell-dot" id="bd" style="display:none"></i></button>
       <button class="ibtn" id="rf" title="Refresh">⟳</button>
       <button class="ibtn" id="mn" title="Menu">☰</button>
@@ -383,6 +393,8 @@ function render() {
   $('#rf').onclick = () => act(boot, 'Updated');
   $('#mn').onclick = toggleMenu;
   $('#bl').onclick = openNotify;
+  $('#ins').onclick = installApp;
+  setInstallBtn();
   setBell();
   renderView();
 }
@@ -398,7 +410,7 @@ function toggleMenu() {
   const m = document.createElement('div');
   m.className = 'menu';
   m.innerHTML = `<div class="who"><b>${esc(S.me.name)}</b><br>${esc(S.me.depts.join(', ') || S.me.roleLabel)}</div>
-    <button data-a="alerts">🔔 Phone notifications</button><button data-a="pin">🔑 Change PIN</button>
+    <button data-a="install" class="instbtn" style="display:${canInstall() ? '' : 'none'}">⬇ Install the app</button><button data-a="alerts">🔔 Phone notifications</button><button data-a="pin">🔑 Change PIN</button>
     <button data-a="sheet">📄 About this app</button><button data-a="out">↩ Sign out</button>`;
   $('header').appendChild(m);
   m.onclick = e => {
@@ -407,6 +419,7 @@ function toggleMenu() {
     if (a === 'out') signOut();
     if (a === 'pin') pinDialog();
     if (a === 'alerts') openNotify();
+    if (a === 'install') installApp();
     if (a === 'sheet') dialog(`<h3>Regen Hotline</h3><p class="small">Every customer call, WhatsApp, email or walk-in is recorded here as a job with a reference number. Hotline assigns it to a department and owner; the owner, their department and the account ME update it until it is closed. Jobs can be handed to another department (e.g. Service → Procurement for parts) and the full history is kept.</p>
       <p class="small"><b>Response targets</b> (from assignment): ${Object.entries(S.hours).map(([p, h]) => esc(p) + ' ' + (h % 24 === 0 ? h / 24 + ' day' + (h === 24 ? '' : 's') : h + ' h')).join(' · ')}.<br>A job is <b class="od">OVERDUE</b> when the owner has not responded by then, and <b>FOLLOW-UP DUE</b> when the next follow-up date has passed.</p>
       <p class="small">The Google Sheet "Support Register" is the official management record.</p><div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button></div>`);
@@ -509,7 +522,7 @@ function openNotify() {
   const msg = {
     on: `<div class="nbox ok">🔔 Notifications are <b>on</b> for this ${isStandalone() ? 'app' : 'browser'}.</div>`,
     off: `<div class="nbox warn">🔕 Notifications are <b>off</b> on this phone.</div>`,
-    blocked: `<div class="nbox bad">🔕 Notifications are <b>blocked</b> for this site.</div><p class="small">Allow them: Chrome ⋮ → Settings → Site settings → Notifications → udithapana.github.io → Allow. Then open this again.</p>`,
+    blocked: `<div class="nbox bad">🔕 Notifications are <b>blocked</b> on this phone.</div>${permHowTo()}`,
     unready: `<div class="nbox warn">Phone notifications aren't set up on the server yet.</div><p class="small">${S.me.role === 'head' || S.me.depts.includes('Design') ? 'Follow “Phone notifications” in the README (Firebase).' : 'Ask K U S Panagoda to finish the notification setup.'}</p>`,
     unsupported: `<div class="nbox warn">This browser can't receive app notifications.</div><p class="small">Use Chrome on Android, or on iPhone add the app to the Home Screen first (iOS 16.4 or newer).</p>`,
     error: `<div class="nbox bad">⚠ Couldn't check notifications.</div><p class="small">${esc(PUSH.err)}</p>`,
@@ -520,10 +533,11 @@ function openNotify() {
     ${msg}
     <p class="small">You'll be notified about ${notifyWho()}. New jobs and overdue jobs also come by email.</p>
     ${!isStandalone() && st !== 'unsupported' ? '<p class="small">Tip: install the app (Chrome ⋮ → Install app / Add to Home screen) so notifications show as “Regen Hotline”.</p>' : ''}
-    ${st === 'off' && PUSH.err ? `<p class="small">Last problem: ${esc(PUSH.err)}</p>` : ''}
+    ${st === 'off' && PUSH.err ? `<p class="small">Last problem: ${esc(PUSH.err)}</p><details class="more"><summary>Blocked? How to allow notifications</summary>${permHowTo()}</details>` : ''}
     <div class="row" style="margin-top:10px">
       ${st === 'off' ? '<button class="btn pri" id="pushOn">Turn on notifications</button>' : ''}
       ${st === 'error' || (st === 'off' && PUSH.err) ? '<button class="btn out" id="pushRetry">Try again</button>' : ''}
+      ${st === 'blocked' ? '<button class="btn pri" id="pushRetry">Check again</button>' : ''}
       ${st === 'on' ? '<button class="btn pri" id="pushTest">Send me a test</button><button class="btn out" id="pushOff">Turn off on this phone</button>' : ''}
       <span class="sp"></span><button class="btn out" data-close>Close</button>
     </div>`, d => {
@@ -531,7 +545,11 @@ function openNotify() {
     btn('pushRetry', async () => { d.remove(); PUSH.state = 'unknown'; openNotify(); await initPush(); });
     btn('pushOn', async () => {
       const perm = await Notification.requestPermission();
-      if (perm !== 'granted') { PUSH.state = perm === 'denied' ? 'blocked' : 'off'; setBell(); d.remove(); openNotify(); return; }
+      if (perm !== 'granted') {
+        PUSH.state = perm === 'denied' ? 'blocked' : 'off';
+        if (perm !== 'denied') PUSH.err = 'The phone did not show the “Allow” question. Use the steps under “Blocked?” below.';
+        setBell(); d.remove(); openNotify(); return;
+      }
       let t;
       try { t = await withTimeout(pushToken(), 25000, 'Google did not answer in time — check the internet connection'); }
       catch (err) { PUSH.err = pushErrorText(err.message); d.remove(); openNotify(); throw err; }
@@ -546,6 +564,60 @@ function openNotify() {
       lsSet(LS.push, null); PUSH.token = ''; PUSH.state = 'off'; setBell(); d.remove(); openNotify(); toast('Notifications turned off on this phone');
     });
   });
+}
+
+// ====== HOW TO ALLOW NOTIFICATIONS (browsers don't let a website open their settings) ======
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function permHowTo() {
+  const site = location.hostname || 'udithapana.github.io';
+  const shared = `<p class="small">This setting is shared by all apps on <b>${esc(site)}</b> (e.g. Design Jobs) — allowing it fixes them all.</p>`;
+  if (isIOS()) return `<div class="howto"><b class="h">iPhone / iPad</b><ol class="steps">
+      <li>Open the iPhone <b>Settings</b> app → <b>Notifications</b>.</li>
+      <li>Tap <b>Regen Hotline</b> → turn on <b>Allow Notifications</b>.</li>
+      <li>Come back here and tap <b>Check again</b>.</li></ol>
+      <p class="small">Not in the list? Open the app from the Home Screen icon (Safari → Share ⬆ → Add to Home Screen first).</p></div>`;
+  if (isAndroid() && isStandalone()) return `<div class="howto"><b class="h">Installed app (Android)</b><ol class="steps">
+      <li>On the home screen, <b>long-press the Regen Hotline icon</b> → tap <b>ⓘ App info</b>.</li>
+      <li>Tap <b>Notifications</b> → turn on <b>Allow / Show notifications</b>.</li>
+      <li>Come back here and tap <b>Check again</b>.</li></ol></div>
+    <div class="howto"><b class="h">No “Notifications” there? (Chrome shortcut)</b><ol class="steps">
+      <li>Open <b>Chrome</b> → <b>⋮</b> → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b>.</li>
+      <li>Under <b>Blocked</b>, tap <b>${esc(site)}</b> → <b>Allow</b>.</li></ol>
+      <p class="small">Xiaomi / Redmi / POCO: also Settings → Apps → Manage apps → <b>Chrome</b> → Notifications → on.</p></div>${shared}`;
+  if (isAndroid()) return `<div class="howto"><b class="h">Chrome on Android</b><ol class="steps">
+      <li>Tap the <b>icon left of the web address</b> (ⓘ or ⚙︎ sliders) at the top of Chrome.</li>
+      <li>Tap <b>Permissions</b> (or <b>Notifications</b>) → <b>Allow</b>.</li>
+      <li>Reload the page, or tap <b>Check again</b>.</li></ol>
+      <p class="small">Or: Chrome <b>⋮</b> → Settings → Site settings → Notifications → <b>${esc(site)}</b> → Allow.<br>
+      Xiaomi / Redmi / POCO: also Settings → Apps → Manage apps → <b>Chrome</b> → Notifications → on.</p></div>${shared}`;
+  const link = 'chrome://settings/content/siteDetails?site=' + encodeURIComponent(location.origin);
+  return `<div class="howto"><b class="h">Computer (Chrome / Edge)</b><ol class="steps">
+      <li>Click the <b>icon left of the web address</b> → <b>Site settings</b> → Notifications → <b>Allow</b>.</li>
+      <li>Or copy this link, paste it into the address bar and press Enter:</li></ol>
+      <input class="in" readonly value="${esc(link)}" onclick="this.select()">
+      <button type="button" class="btn out sm" style="margin-top:6px" onclick="navigator.clipboard && navigator.clipboard.writeText(this.previousElementSibling.value).then(() => toast('Copied — paste it into the address bar'))">Copy settings link</button></div>${shared}`;
+}
+
+// ====== INSTALL THE APP ======
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; lsSet(LS.installed, null); setInstallBtn(); });
+window.addEventListener('appinstalled', () => { installEvt = null; lsSet(LS.installed, '1'); setInstallBtn(); toast('Regen Hotline installed — open it from your home screen'); });
+const canInstall = () => !isStandalone() && (!!installEvt || ((isIOS() || isAndroid()) && !lsGet(LS.installed)));
+function setInstallBtn() { $$('.instbtn').forEach(b => { b.style.display = canInstall() ? '' : 'none'; }); }
+async function installApp() {
+  if (installEvt) {
+    const e = installEvt; installEvt = null;
+    e.prompt();
+    try { const r = await e.userChoice; if (r.outcome !== 'accepted') installEvt = e; } catch (err) { }
+    setInstallBtn(); return;
+  }
+  const how = isIOS()
+    ? `<div class="howto"><b class="h">iPhone / iPad (Safari)</b><ol class="steps"><li>Tap <b>Share</b> ⬆ at the bottom.</li><li>Tap <b>Add to Home Screen</b> → <b>Add</b>.</li><li>Open Regen Hotline from the new icon.</li></ol></div>`
+    : `<div class="howto"><b class="h">Android (Chrome)</b><ol class="steps"><li>Tap Chrome <b>⋮</b> (top right).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b> → <b>Install</b>.</li><li>Open Regen Hotline from the new icon.</li></ol>
+       <p class="small">Xiaomi / Redmi / POCO — if no icon appears: Settings → Apps → Manage apps → <b>Chrome</b> → Other permissions → <b>Home screen shortcuts</b> → Allow, then try again.</p></div>`;
+  dialog(`<h3>Install Regen Hotline</h3><p class="small" style="margin-top:0">Installing puts the app on your home screen and lets notifications show as “Regen Hotline”.</p>${how}
+    <div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button></div>`);
 }
 
 // ====== NEW JOB ======

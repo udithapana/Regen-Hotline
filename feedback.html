@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rate our service — Regen Renewables</title>
+<meta name="theme-color" content="#16213a">
+<meta name="robots" content="noindex">
+<meta name="author" content="K U S Panagoda">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#16213a;--green:#039949;--green-ink:#036b34;--ink:#101828;--ink2:#475467;--line:#e4e7ec;--bg:#f5f6f8;--star:#f5a400;--red:#d92d20}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px;text-align:center}
+header img{width:64px;height:64px;border-radius:12px;background:#fff;padding:4px;object-fit:contain}
+header b{display:block;font-size:17px;margin-top:6px}
+main{max-width:520px;margin:-10px auto 0;padding:0 14px 30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 18px;box-shadow:0 6px 20px rgba(16,24,40,.06)}
+h1{font-size:21px;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:14.5px;margin:0 0 16px}
+.q{margin:18px 0 4px;font-weight:700}
+.stars{display:flex;gap:6px;margin:4px 0 2px}
+.stars button{border:0;background:none;font-size:42px;line-height:1;color:#d0d5dd;cursor:pointer;padding:2px;transition:transform .08s}
+.stars button.on{color:var(--star)}
+.stars button:active{transform:scale(.9)}
+.lbl{font-size:13.5px;color:var(--ink2);min-height:20px}
+textarea{width:100%;min-height:96px;border:1px solid #d0d5dd;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;resize:vertical;margin-top:6px}
+textarea:focus{outline:2px solid #a6e3c0;border-color:var(--green)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:16.5px;background:var(--green);color:#fff;cursor:pointer;margin-top:18px}
+.btn:disabled{opacity:.5}
+.err{color:var(--red);font-size:14px;margin-top:10px;min-height:20px}
+.done{text-align:center;padding:10px 0}
+.done .big{font-size:56px;line-height:1}
+.muted{color:var(--ink2);font-size:14px}
+footer{max-width:520px;margin:0 auto;padding:6px 16px 24px;text-align:center;color:#98a2b3;font-size:11.5px}
+.spin{width:34px;height:34px;border:4px solid #dcf5e6;border-top-color:var(--green);border-radius:50%;animation:s .8s linear infinite;margin:30px auto}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header><img src="regen-logo.png" alt="Regen Renewables"><b>Regen Renewables</b></header>
+<main><div class="card" id="box"><div class="spin"></div></div></main>
+<footer>© <span id="yr"></span> Regen Renewables (Pvt) Ltd · 31/10 Castle Street, Colombo 8 · regen.lk<br>Your answers are used only to improve our service.</footer>
+<script>
+'use strict';
+// Server link: read from index.html in this folder (same API_URL_DEFAULT), so it only has to be set once.
+const API_URL_FALLBACK = 'PASTE_YOUR_WEB_APP_URL_HERE';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('#yr').textContent = new Date().getFullYear();
+const P = new URLSearchParams(location.search), REF = P.get('r') || '', TOK = P.get('t') || '';
+const WORDS = ['', 'Very poor', 'Poor', 'Okay', 'Good', 'Excellent'];
+let API = '';
+async function api(action, body) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, ref: REF, t: TOK }, body || {})) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+function show(html) { $('#box').innerHTML = html; }
+function thanks(again) {
+  show(`<div class="done"><div class="big">🙏</div><h1>Thank you!</h1><p class="muted">${again ? 'We have already received your feedback for this request.' : 'Your feedback has been sent to our team. It helps us serve you better.'}</p>
+    <p class="muted">Need help again? Call the Regen hotline or reply to our message.</p></div>`);
+}
+async function start() {
+  if (!REF || !TOK) return show('<h1>Link not complete</h1><p class="muted">Please open the full link we sent you.</p>');
+  try {
+    const html = await (await fetch('index.html', { cache: 'no-store' })).text();
+    const m = html.match(/API_URL_DEFAULT\s*=\s*'([^']+)'/);
+    API = m && !/PASTE_/.test(m[1]) ? m[1] : API_URL_FALLBACK;
+  } catch (e) { API = API_URL_FALLBACK; }
+  let d;
+  try { d = await api('fbGet'); } catch (e) { return show(`<h1>Sorry</h1><p class="muted">${esc(e.message)}</p>`); }
+  if (d.done) return thanks(true);
+  const rate = { overall: 0, speed: 0 };
+  show(`<h1>How did we do?</h1>
+    <p class="sub">Dear ${esc(d.name)}, your request <b>${esc(d.ref)}</b> (${esc(d.category)}) has been completed. Please rate our service.</p>
+    <div class="q">Overall, how satisfied are you?</div><div class="stars" data-k="overall">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div><div class="lbl" id="l-overall"></div>
+    <div class="q">How fast did we respond?</div><div class="stars" data-k="speed">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div><div class="lbl" id="l-speed"></div>
+    <div class="q">Anything we could do better? <span class="muted" style="font-weight:400">(optional)</span></div>
+    <textarea id="cm" maxlength="1000" placeholder="Your comments"></textarea>
+    <button class="btn" id="go" disabled>Send feedback</button><div class="err" id="er"></div>`);
+  document.querySelectorAll('.stars').forEach(row => row.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const k = row.dataset.k, n = +b.dataset.n; rate[k] = n;
+    row.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.n <= n));
+    $('#l-' + k).textContent = WORDS[n];
+    $('#go').disabled = !(rate.overall && rate.speed);
+  }));
+  $('#go').onclick = async () => {
+    $('#go').disabled = true; $('#go').textContent = 'Sending…'; $('#er').textContent = '';
+    try { const r = await api('fbSave', { fb: { overall: rate.overall, speed: rate.speed, comment: $('#cm').value.trim() } }); thanks(r && r.already); }
+    catch (e) { $('#er').textContent = e.message || 'Could not send — please check your internet and try again.'; $('#go').disabled = false; $('#go').textContent = 'Send feedback'; }
+  };
+}
+start();
+</script>
+</body>
+</html>

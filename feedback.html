@@ -61,7 +61,7 @@ async function api(action, body) {
 function show(html) { $('#box').innerHTML = html; }
 function thanks(again) {
   show(`<div class="done"><div class="big">🙏</div><h1>Thank you!</h1><p class="muted">${again ? 'We have already received your feedback for this request.' : 'Your feedback has been sent to our team. It helps us serve you better.'}</p>
-    <p class="muted">Need help again? Call the Regen hotline or reply to our message.</p></div>`);
+    <p class="muted">Need help again? Call the Regen hotline on <a href="tel:+94773604848" style="color:#0b5cad;font-weight:700;white-space:nowrap;text-decoration:none">077 360 4848</a> or reply to our message.</p></div>`);
 }
 async function start() {
   if (!REF || !TOK) return show('<h1>Link not complete</h1><p class="muted">Please open the full link we sent you.</p>');

@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Regen Hotline</title>
+<title>Regen360° — Complete Customer Care</title>
+<meta name="apple-mobile-web-app-title" content="Regen360">
+<meta name="description" content="Regen360° — Complete Customer Care. Regen Renewables customer support &amp; follow-up system.">
 <meta name="theme-color" content="#16213a">
 <meta name="author" content="K U S Panagoda">
 <link rel="manifest" href="manifest.json">
@@ -25,6 +27,9 @@ header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;paddin
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .brand img{width:34px;height:34px;border-radius:8px;background:#fff;object-fit:contain;padding:2px}
 .brand b{display:block;font-size:16px;letter-spacing:.2px}
+.wm{font-weight:800;letter-spacing:-.3px;white-space:nowrap}.wm .a{color:#205c36}.wm .b{color:#42965b}
+.brand .wm .a{color:#fff}.brand .wm .b{color:#7fd39a}
+.tagline{color:var(--ink2);font-size:13px;text-align:center;margin:2px 0 14px}
 .brand small{display:block;color:#b8c2d9;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ibtn{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:10px;height:36px;min-width:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ibtn:hover{background:rgba(255,255,255,.18)}
@@ -367,8 +372,8 @@ async function renderLogin() {
   $('#app').innerHTML = `
   <main><div class="login card">
     <img class="logo" src="regen-logo.png" alt="Regen">
-    <h2 style="text-align:center;margin-bottom:2px">Regen Hotline</h2>
-    <p class="small" style="text-align:center;margin-top:0">Customer support & follow-up system</p>
+    <h2 style="text-align:center;margin-bottom:0;font-size:30px"><span class="wm"><span class="a">Regen</span><span class="b">360°</span></span></h2>
+    <p class="tagline">Complete Customer Care.</p>
     <form id="lf">
       <label class="f">Your name<select id="ln" required><option value="">Loading…</option></select></label>
       <label class="f" style="margin-top:10px">PIN<input id="lp" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="4–6 digits"></label>
@@ -379,7 +384,7 @@ async function renderLogin() {
       </details>
     </form>
     <p class="small" style="text-align:center;margin-top:14px">Ask Hotline or Head of Support for your PIN.</p>
-    <button type="button" class="btn out instbtn" id="lins" style="width:100%;display:${canInstall() ? '' : 'none'}">⬇ Install Regen Hotline on this phone</button>
+    <button type="button" class="btn out instbtn" id="lins" style="width:100%;display:${canInstall() ? '' : 'none'}">⬇ Install Regen360° on this phone</button>
   </div></main>${footerHtml()}`;
   const loadNames = async () => {
     const sel = $('#ln');
@@ -432,7 +437,7 @@ function render() {
   $('#app').innerHTML = `
   <header>
     <div class="hrow">
-      <div class="brand"><img src="regen-logo.png" alt=""><div><b>Regen Hotline</b><small>${esc(S.me.name)} · ${esc(interfaceName())}</small></div></div>
+      <div class="brand"><img src="regen-logo.png" alt=""><div><b class="wm"><span class="a">Regen</span><span class="b">360°</span></b><small>${esc(S.me.name)} · ${esc(interfaceName())}</small></div></div>
       <button class="ibtn inst instbtn" id="ins" title="Install the app" aria-label="Install the app" style="display:none">⬇<span class="lbl">Install</span></button>
       <button class="ibtn bell" id="bl" title="Notifications" aria-label="Notifications">🔔<i class="bell-dot" id="bd" style="display:none"></i></button>
       <button class="ibtn" id="rf" title="Refresh">⟳</button>
@@ -481,7 +486,7 @@ function toggleMenu() {
       });
     if (a === 'install') installApp();
     if (a === 'team') { S.tab = 'team'; render(); }
-    if (a === 'sheet') dialog(`<h3>Regen Hotline</h3><p class="small">Every customer call, WhatsApp, email or walk-in is recorded here as a job with a reference number. Hotline assigns it to a department and owner; the owner, their department and the account ME update it until it is closed. Jobs can be handed to another department (e.g. Service → Procurement for parts) and the full history is kept.</p>
+    if (a === 'sheet') dialog(`<h3>Regen360° — Complete Customer Care</h3><p class="small">Every customer call, WhatsApp, email or walk-in is recorded here as a job with a reference number. Hotline assigns it to a department and owner; the owner, their department and the account ME update it until it is closed. Jobs can be handed to another department (e.g. Service → Procurement for parts) and the full history is kept.</p>
       <p class="small"><b>Response targets</b> (from assignment): ${Object.entries(S.hours).map(([p, h]) => esc(p) + ' ' + (h % 24 === 0 ? h / 24 + ' day' + (h === 24 ? '' : 's') : h + ' h')).join(' · ')}.<br>A job is <b class="od">OVERDUE</b> when the owner has not responded by then, and <b>FOLLOW-UP DUE</b> when the next follow-up date has passed.</p>
       <p class="small">The Google Sheet "Support Register" is the official management record.</p><div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button></div>`);
   };
@@ -590,10 +595,10 @@ function openNotify() {
     unknown: `<div class="nbox warn">Checking…</div>`
   }[st];
   dialog(`<h3 id="pushDlg">Phone notifications</h3>
-    <p class="small" style="margin-top:0">A pop-up on your phone and a badge on the Regen Hotline icon until you open it. Tapping it opens the job.</p>
+    <p class="small" style="margin-top:0">A pop-up on your phone and a badge on the Regen360° icon until you open it. Tapping it opens the job.</p>
     ${msg}
     <p class="small">You'll be notified about ${notifyWho()}. New jobs and overdue jobs also come by email.</p>
-    ${!isStandalone() && st !== 'unsupported' ? '<p class="small">Tip: install the app (Chrome ⋮ → Install app / Add to Home screen) so notifications show as “Regen Hotline”.</p>' : ''}
+    ${!isStandalone() && st !== 'unsupported' ? '<p class="small">Tip: install the app (Chrome ⋮ → Install app / Add to Home screen) so notifications show as “Regen360°”.</p>' : ''}
     ${st === 'off' && PUSH.err ? `<p class="small">Last problem: ${esc(PUSH.err)}</p><details class="more"><summary>Blocked? How to allow notifications</summary>${permHowTo()}</details>` : ''}
     <div class="row" style="margin-top:10px">
       ${st === 'off' ? '<button class="btn pri" id="pushOn">Turn on notifications</button>' : ''}
@@ -635,11 +640,11 @@ function permHowTo() {
   const shared = `<p class="small">This setting is shared by all apps on <b>${esc(site)}</b> (e.g. Design Jobs) — allowing it fixes them all.</p>`;
   if (isIOS()) return `<div class="howto"><b class="h">iPhone / iPad</b><ol class="steps">
       <li>Open the iPhone <b>Settings</b> app → <b>Notifications</b>.</li>
-      <li>Tap <b>Regen Hotline</b> → turn on <b>Allow Notifications</b>.</li>
+      <li>Tap <b>Regen360°</b> → turn on <b>Allow Notifications</b>.</li>
       <li>Come back here and tap <b>Check again</b>.</li></ol>
       <p class="small">Not in the list? Open the app from the Home Screen icon (Safari → Share ⬆ → Add to Home Screen first).</p></div>`;
   if (isAndroid() && isStandalone()) return `<div class="howto"><b class="h">Installed app (Android)</b><ol class="steps">
-      <li>On the home screen, <b>long-press the Regen Hotline icon</b> → tap <b>ⓘ App info</b>.</li>
+      <li>On the home screen, <b>long-press the Regen360° icon</b> → tap <b>ⓘ App info</b>.</li>
       <li>Tap <b>Notifications</b> → turn on <b>Allow / Show notifications</b>.</li>
       <li>Come back here and tap <b>Check again</b>.</li></ol></div>
     <div class="howto"><b class="h">No “Notifications” there? (Chrome shortcut)</b><ol class="steps">
@@ -663,7 +668,7 @@ function permHowTo() {
 // ====== INSTALL THE APP ======
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; lsSet(LS.installed, null); setInstallBtn(); });
-window.addEventListener('appinstalled', () => { installEvt = null; lsSet(LS.installed, '1'); setInstallBtn(); toast('Regen Hotline installed — open it from your home screen'); });
+window.addEventListener('appinstalled', () => { installEvt = null; lsSet(LS.installed, '1'); setInstallBtn(); toast('Regen360° installed — open it from your home screen'); });
 const canInstall = () => !isStandalone() && (!!installEvt || ((isIOS() || isAndroid()) && !lsGet(LS.installed)));
 function setInstallBtn() { $$('.instbtn').forEach(b => { b.style.display = canInstall() ? '' : 'none'; }); }
 async function installApp() {
@@ -674,10 +679,10 @@ async function installApp() {
     setInstallBtn(); return;
   }
   const how = isIOS()
-    ? `<div class="howto"><b class="h">iPhone / iPad (Safari)</b><ol class="steps"><li>Tap <b>Share</b> ⬆ at the bottom.</li><li>Tap <b>Add to Home Screen</b> → <b>Add</b>.</li><li>Open Regen Hotline from the new icon.</li></ol></div>`
-    : `<div class="howto"><b class="h">Android (Chrome)</b><ol class="steps"><li>Tap Chrome <b>⋮</b> (top right).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b> → <b>Install</b>.</li><li>Open Regen Hotline from the new icon.</li></ol>
+    ? `<div class="howto"><b class="h">iPhone / iPad (Safari)</b><ol class="steps"><li>Tap <b>Share</b> ⬆ at the bottom.</li><li>Tap <b>Add to Home Screen</b> → <b>Add</b>.</li><li>Open Regen360° from the new icon.</li></ol></div>`
+    : `<div class="howto"><b class="h">Android (Chrome)</b><ol class="steps"><li>Tap Chrome <b>⋮</b> (top right).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b> → <b>Install</b>.</li><li>Open Regen360° from the new icon.</li></ol>
        <p class="small">Xiaomi / Redmi / POCO — if no icon appears: Settings → Apps → Manage apps → <b>Chrome</b> → Other permissions → <b>Home screen shortcuts</b> → Allow, then try again.</p></div>`;
-  dialog(`<h3>Install Regen Hotline</h3><p class="small" style="margin-top:0">Installing puts the app on your home screen and lets notifications show as “Regen Hotline”.</p>${how}
+  dialog(`<h3>Install Regen360°</h3><p class="small" style="margin-top:0">Installing puts the app on your home screen and lets notifications show as “Regen360°”.</p>${how}
     <div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button></div>`);
 }
 
@@ -839,7 +844,7 @@ function suggest(input, mode, d, f) {
 }
 function ackText(j) {
   return `Dear ${j.contact || j.customer},\nThank you for contacting Regen Renewables. Your reference number is *${j.ref}*. ` +
-    `Our ${j.dept && j.dept !== 'Hotline' ? j.dept + ' ' : ''}team will contact you shortly.\n– Regen Customer Support`;
+    `Our ${j.dept && j.dept !== 'Hotline' ? j.dept + ' ' : ''}team will contact you shortly.\n– Regen360° | Complete Customer Care\nRegen Renewables`;
 }
 function renderCreated(v) {
   const { job, wa } = S.created;
@@ -992,7 +997,7 @@ function jobHtml(j) {
     <div class="qa">
       ${j.mobile ? `<a class="btn out sm" href="tel:${esc(String(j.mobile).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}
       ${cust ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(cust, ackText(j)))}">WhatsApp customer</a>` : ''}
-      ${owner && owner.wa && !eq(owner.name, S.me.name) ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(owner.wa, `Regen Hotline job *${j.ref}* — ${j.customer}${j.site ? ', ' + j.site : ''}\n${j.category}: ${j.desc}\nStatus: ${j.status}${j.targetBy && !j.respondedAt ? '\nRespond by ' + fmt(j.targetBy) : ''}\n${location.origin + location.pathname}#${j.ref}`))}">WhatsApp ${esc(j.owner)}</a>` : ''}
+      ${owner && owner.wa && !eq(owner.name, S.me.name) ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(owner.wa, `Regen360° job *${j.ref}* — ${j.customer}${j.site ? ', ' + j.site : ''}\n${j.category}: ${j.desc}\nStatus: ${j.status}${j.targetBy && !j.respondedAt ? '\nRespond by ' + fmt(j.targetBy) : ''}\n${location.origin + location.pathname}#${j.ref}`))}">WhatsApp ${esc(j.owner)}</a>` : ''}
       ${ed && isOpen(j) ? `<button class="btn navy sm" id="ho">${j.owner ? '⇄ Hand off' : '👤 Assign'}</button>` : ''}
       ${canDesign ? `<button class="btn out sm" id="dz">✏ Send to Design</button>` : ''}
     </div>
@@ -1297,7 +1302,7 @@ async function afterTeamChange(list) {
 }
 function pinDialog2(name, pin, wa, isNew) {
   const link = location.origin + location.pathname;
-  const text = `Regen Hotline${isNew ? ' — you have been added' : ' — new PIN'}\nOpen: ${link}\nName: ${name}\nPIN: ${pin}\nInstall it (Chrome ⋮ → Install app) and tap 🔔 to turn on notifications.`;
+  const text = `Regen360°${isNew ? ' — you have been added' : ' — new PIN'}\nOpen: ${link}\nName: ${name}\nPIN: ${pin}\nInstall it (Chrome ⋮ → Install app) and tap 🔔 to turn on notifications.`;
   const num = waNum(wa);
   dialog(`<h3>${isNew ? esc(name) + ' added' : 'New PIN for ' + esc(name)}</h3>
     <div class="nbox ok" style="font-size:16px">PIN: <b style="font-size:22px;letter-spacing:3px">${esc(pin)}</b></div>
@@ -1398,7 +1403,7 @@ async function downloadReport(rows, title) {
     // ---- page 1: header, figures, dashboard graphs
     if (logo) doc.addImage(logo.url, 'PNG', M, 8, 24, 24 * logo.h / logo.w);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(22, 33, 58);
-    doc.text('Regen Hotline - Customer Support Report', M + 28, 14);
+    doc.text('Regen360° - Complete Customer Care Report', M + 28, 14);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(71, 84, 103);
     doc.text(pdfText(title), M + 28, 20);
     doc.text(pdfText('Prepared by ' + S.me.name + ' on ' + fmt(new Date(), true) + ' · ' + open.length + ' open job' + (open.length === 1 ? '' : 's') + ' · ' + (rows.length - open.length) + ' completed'), M + 28, 25);
@@ -1450,7 +1455,7 @@ async function downloadReport(rows, title) {
         didDrawPage: d => {
           if (doc.internal.getCurrentPageInfo().pageNumber > firstTablePage) {
             doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(22, 33, 58);
-            doc.text(pdfText('Regen Hotline - Customer Support Report · ' + title + ' · open jobs (continued)'), M, 9);
+            doc.text(pdfText('Regen360° - Customer Care Report · ' + title + ' · open jobs (continued)'), M, 9);
           }
         }
       });
@@ -1464,7 +1469,7 @@ async function downloadReport(rows, title) {
       doc.text(pdfText(COPYRIGHT), M, H - 7, { maxWidth: W - 2 * M - 25 });
       doc.text('Page ' + i + ' of ' + n, W - M, H - 7, { align: 'right' });
     }
-    doc.save('Regen-Hotline-Report-' + fileDay() + '.pdf');
+    doc.save('Regen360-Report-' + fileDay() + '.pdf');
     toast('Report downloaded');
   } catch (e) { toast('Could not make the report: ' + e.message, true); }
   finally { busy(false); }
@@ -1500,7 +1505,7 @@ async function downloadExcel(rows, title) {
   try {
     await needLib('xlsx');
     const wb = new window.ExcelJS.Workbook();
-    wb.creator = S.me.name; wb.company = 'Regen Renewables (Pvt) Ltd.'; wb.title = 'Regen Hotline - ' + title; wb.created = new Date();
+    wb.creator = S.me.name; wb.company = 'Regen Renewables (Pvt) Ltd.'; wb.title = 'Regen360° - ' + title; wb.created = new Date();
     const font = { name: 'Carlito', size: 11 };
     const footer = '&L&8' + COPYRIGHT.replace(/&/g, '&&') + '&R&8Page &P of &N';
     // ---- Support Register (same look as Google Drive)
@@ -1537,7 +1542,7 @@ async function downloadExcel(rows, title) {
     const sm = wb.addWorksheet('Summary', { pageSetup: { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, headerFooter: { oddFooter: footer } });
     sm.columns = [{ width: 38 }, { width: 18 }, { width: 18 }];
     const put = (vals, style) => { const r = sm.addRow(vals); r.eachCell(c => { c.font = Object.assign({}, font, style && style.font); if (style && style.fill) c.fill = style.fill; c.alignment = { vertical: 'middle', wrapText: !!(style && style.wrap) }; }); return r; };
-    put(['Regen Hotline - Customer Support'], { font: { bold: true, size: 14, color: { argb: 'FF16213A' } } });
+    put(['Regen360° - Complete Customer Care'], { font: { bold: true, size: 14, color: { argb: 'FF16213A' } } });
     put([title], { font: { color: { argb: 'FF475467' } } });
     put(['Prepared by ' + S.me.name + ' on ' + fmt(new Date(), true)], { font: { color: { argb: 'FF475467' } } });
     sm.addRow([]);
@@ -1552,7 +1557,7 @@ async function downloadExcel(rows, title) {
     const cr = put([COPYRIGHT], { font: { italic: true, size: 9, color: { argb: 'FF667085' } }, wrap: true });
     sm.mergeCells(cr.number, 1, cr.number, 3); cr.height = 30;
     const buf = await wb.xlsx.writeBuffer();
-    saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Regen-Hotline-Jobs-' + fileDay() + '.xlsx');
+    saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Regen360-Jobs-' + fileDay() + '.xlsx');
     toast('Excel downloaded');
   } catch (e) { toast('Could not make the Excel file: ' + e.message, true); }
   finally { busy(false); }

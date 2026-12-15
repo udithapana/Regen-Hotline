@@ -297,9 +297,12 @@ function canEdit(j) {
   const me = S.me;
   if (me.role === 'hotline' || me.role === 'head') return true;
   if ([j.owner, j.me, j.oppMe, j.receivedBy].some(n => eq(n, me.name))) return true;
-  return !!j.dept && me.depts.includes(j.dept);
+  return inDept(me.depts, j.dept);
 }
-const isSales = () => S.me.depts.includes('Sales / Marketing');
+// compare department names on letters and digits only (ignores hidden characters / odd spaces from the sheet)
+const dkey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const inDept = (list, d) => !!d && (list || []).some(x => dkey(x) === dkey(d));
+const isSales = () => inDept(S.me.depts, 'Sales / Marketing');
 // What this person may see — decided by Head of Support in ⚙ Settings (server sends it at sign-in)
 const P = () => S.perms || { scope: 'all', seeOpp: true, seeCust: true, canExport: true, settings: S.me.role === 'head' };
 // keep the job list and access rules up to date after a refresh; redraw the tabs if Head of Support changed the rules
@@ -730,7 +733,7 @@ function ownerOpts(dept, sel, blank, keep) {
     (sel && !names.some(n => eq(n, sel)) ? `<option selected value="${esc(sel)}">${esc(sel)}</option>` : '');
 }
 function ownersFor(dept) {
-  return S.staff.filter(s => !dept || s.depts.includes(dept)).map(s => s.name);
+  return S.staff.filter(s => !dept || inDept(s.depts, dept)).map(s => s.name);
 }
 function renderNew(v) {
   if (S.created) return renderCreated(v);
@@ -900,7 +903,7 @@ function inScope(j, sc) {
     case 'attention': return open && (j.priority === 'P1 Critical' || fl === 'OVERDUE' || fl === 'FOLLOW-UP DUE' || j.category === 'Complaint / Escalation' || !j.owner);
     case 'mine': return open && eq(j.owner, me);
     case 'accounts': return open && (eq(j.me, me) || eq(j.oppMe, me));
-    case 'dept': return open && S.me.depts.includes(j.dept);
+    case 'dept': return open && inDept(S.me.depts, j.dept);
     case 'unassigned': return open && !j.owner;
     case 'overdue': return fl === 'OVERDUE';
     case 'followup': return fl === 'FOLLOW-UP DUE';
@@ -1224,7 +1227,7 @@ const canManageTeam = () => ['head', 'depthead'].includes(S.me.role);
 function canManageMember(m) {
   if (S.me.role === 'head') return true;
   if (S.me.role !== 'depthead' || eq(m.name, S.me.name)) return false;
-  return m.role === 'member' && m.depts.length > 0 && m.depts.every(d => S.me.depts.includes(d));
+  return m.role === 'member' && m.depts.length > 0 && m.depts.every(d => inDept(S.me.depts, d));
 }
 function teamDepts() {
   const m = S.me;
@@ -1242,16 +1245,16 @@ function renderTeam(v) {
   const shown = S.teamD === 'all' ? depts : [S.teamD];
   const all = (S.teamList || S.staff.map(x => Object.assign({ active: true }, x)));
   const cards = shown.map(dept => {
-    const mem = all.filter(m => m.depts.includes(dept)).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+    const mem = all.filter(m => inDept(m.depts, dept)).sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
     if (!mem.length && S.teamD === 'all') return '';
     const loads = mem.map(m => [m, loadOf(m.name)]);
     const act = loads.filter(x => x[0].active), max = Math.max(4, ...act.map(x => x[1].open));
     const min = act.length > 1 ? Math.min(...act.map(x => x[1].open)) : -1;
-    const djobs = S.jobs.filter(j => isOpen(j) && j.dept === dept), dOver = djobs.filter(j => flagOf(j) === 'OVERDUE').length;
+    const djobs = S.jobs.filter(j => isOpen(j) && dkey(j.dept) === dkey(dept)), dOver = djobs.filter(j => flagOf(j) === 'OVERDUE').length;
     const n = (x, red) => `<span class="n ${!x ? 'z' : red ? 'r' : ''}">${x}</span>`;
     return `<div class="card"><div class="row" style="margin-bottom:6px"><h3 style="margin:0">${esc(dept)}</h3>
         <span class="small">${djobs.length} open job${djobs.length === 1 ? '' : 's'}${dOver ? ` · <b class="od">${dOver} overdue</b>` : ''} · ${act.length} member${act.length === 1 ? '' : 's'}</span><span class="sp"></span>
-        ${canManageTeam() && (S.me.role === 'head' || S.me.depts.includes(dept)) ? `<button class="btn pri sm" data-add="${esc(dept)}">＋ Add member</button>` : ''}</div>
+        ${canManageTeam() && (S.me.role === 'head' || inDept(S.me.depts, dept)) ? `<button class="btn pri sm" data-add="${esc(dept)}">＋ Add member</button>` : ''}</div>
       <div class="mrow h"><span>Member</span><span>Workload</span><span class="n">Open</span><span class="n">Overdue</span><span class="n">P1</span><span class="n">Follow-up</span><span class="n" title="Not responded yet">Waiting</span><span></span></div>
       ${loads.map(([m, l]) => `<div class="mrow ${m.active ? '' : 'off'}" data-own="${esc(m.name)}">
           <span class="nm"><b>${esc(m.name)}${m.active && l.open === min ? '<span class="tagl">lightest</span>' : ''}</b><small>${(() => { const r = S.jobs.filter(j => j.fbAt && eq(j.owner, m.name)); return r.length ? '★ ' + avg(r.map(j => Number(j.fbOverall) || 0)).toFixed(1) + ' (' + r.length + ') · ' : ''; })()}${esc(m.roleLabel || 'Member')}${m.active ? '' : ' · switched off'}${l.done30 ? ' · ' + l.done30 + ' done in 30 days' : ''}</small></span>

@@ -1,7 +1,7 @@
 // Regen360° (Regen-Hotline app) — offline shell cache + phone notifications (Firebase Cloud Messaging data messages).
 // Job data always comes live from the server.
 // Cache names start with "regen-hotline-" and only those are ever deleted (other apps share this github.io site).
-const CACHE = 'regen-hotline-v4';
+const CACHE = 'regen-hotline-v5';
 const SHELL = ['./', './index.html', './manifest.json', './regen-logo.png', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './badge-96.png'];
 
 self.addEventListener('install', e => {

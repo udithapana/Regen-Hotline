@@ -300,6 +300,20 @@ function canEdit(j) {
   return !!j.dept && me.depts.includes(j.dept);
 }
 const isSales = () => S.me.depts.includes('Sales / Marketing');
+// What this person may see — decided by Head of Support in ⚙ Settings (server sends it at sign-in)
+const P = () => S.perms || { scope: 'all', seeOpp: true, seeCust: true, canExport: true, settings: S.me.role === 'head' };
+// keep the job list and access rules up to date after a refresh; redraw the tabs if Head of Support changed the rules
+function applyJobs(d) {
+  S.jobs = d.jobs;
+  if (d.perms && JSON.stringify(d.perms) !== JSON.stringify(S.perms)) {
+    S.perms = d.perms;
+    if (!d.perms.seeCust) S.customers = [];
+    if (!tabsFor().some(t => t[0] === S.tab)) S.tab = 'dash';
+    if (S.me && !S.openRef) { render(); return true; }
+  }
+  return false;
+}
+const scopeText = () => ({ all: 'all jobs', dept: 'your department’s jobs', own: 'your own jobs' })[P().scope] || 'your jobs';
 function opts(list, sel, blank) {
   return (blank !== undefined ? `<option value="">${esc(blank)}</option>` : '') +
     list.map(v => `<option ${String(v) === String(sel) ? 'selected' : ''}>${esc(v)}</option>`).join('') +
@@ -339,7 +353,8 @@ async function start() {
 }
 async function boot() {
   const d = await call('boot');
-  Object.assign(S, { me: d.me, staff: d.staff, lists: d.lists, hours: d.hours, jobs: d.jobs, customers: d.customers, design: d.design });
+  Object.assign(S, { me: d.me, staff: d.staff, lists: d.lists, hours: d.hours, jobs: d.jobs, customers: d.customers, design: d.design, perms: d.perms || null });
+  if (S.tab && !tabsFor().some(t => t[0] === S.tab)) S.tab = '';
   if (!S.tab) {
     S.tab = tabsFor()[0][0];
     S.scope = defaultScope();
@@ -350,7 +365,7 @@ async function boot() {
   if (/^RR-/.test(h) && S.jobs.some(j => j.ref === h)) openJob(h);
 }
 function signOut(silent) {
-  lsSet(LS.auth, null); S.token = ''; S.me = null; S.tab = ''; PUSH.done = null; PUSH.state = 'unknown';
+  lsSet(LS.auth, null); S.token = ''; S.me = null; S.tab = ''; S.perms = null; S.setList = null; S.customers = []; S.jobs = []; PUSH.done = null; PUSH.state = 'unknown';
   if (!silent) renderLogin(); else setTimeout(renderLogin, 0);
 }
 let pollT;
@@ -360,7 +375,7 @@ function poll() {
     if (document.hidden || !S.token || $('.dialog') || $('#busy').style.display === 'grid') return;
     try {
       const d = await call('jobs');
-      S.jobs = d.jobs;
+      if (applyJobs(d)) return;
       if (!S.openRef && !document.activeElement.closest('form')) renderView();
     } catch (e) { /* keep last data */ }
   }, 60000);
@@ -419,12 +434,15 @@ function interfaceName() {
   return m.depts.filter(d => d !== 'Hotline').join(' · ') || m.roleLabel;
 }
 function tabsFor() {
-  const m = S.me;
-  if (m.role === 'hotline') return [['new', '＋ New job'], ['jobs', 'Jobs'], ['team', 'Team'], ['dash', 'Dashboard'], ['cust', 'Customers']];
-  if (m.role === 'head') return [['jobs', 'Jobs'], ['team', 'Team'], ['dash', 'Dashboard'], ['new', '＋ New job'], ['cust', 'Customers']];
-  if (m.role === 'depthead') return [['team', 'Team'], ['jobs', 'Jobs'], ['new', '＋ New job']].concat(isSales() ? [['cust', 'Customers']] : []).concat([['dash', 'Dashboard']]);
-  if (isSales()) return [['jobs', 'My work'], ['new', '＋ New job'], ['cust', 'Customers'], ['dash', 'Dashboard']];
-  return [['jobs', 'My work'], ['new', '＋ New job'], ['dash', 'Dashboard']];
+  const m = S.me, p = P(), out = [['dash', 'Dashboard']];
+  const jl = p.scope === 'own' && m.role !== 'hotline' ? 'My work' : 'Jobs';
+  if (m.role === 'hotline') out.push(['new', '＋ New job'], ['jobs', jl], ['team', 'Team']);
+  else if (m.role === 'head') out.push(['jobs', 'Jobs'], ['team', 'Team'], ['new', '＋ New job']);
+  else if (m.role === 'depthead') out.push(['team', 'Team'], ['jobs', jl], ['new', '＋ New job']);
+  else out.push(['jobs', jl], ['new', '＋ New job']);
+  if (p.seeCust) out.push(['cust', 'Customers']);
+  if (p.settings) out.push(['set', '⚙ Settings']);
+  return out;
 }
 function defaultScope() {
   const m = S.me;
@@ -461,6 +479,7 @@ function renderView() {
   if (S.tab === 'dash') return renderDash(v);
   if (S.tab === 'cust') return renderCust(v);
   if (S.tab === 'team') return renderTeam(v);
+  if (S.tab === 'set') return renderSettings(v);
   return renderJobs(v);
 }
 function toggleMenu() {
@@ -751,12 +770,12 @@ function renderNew(v) {
         <label class="f">Owner<select name="owner">${ownerOpts(d.dept, d.owner, d.dept ? 'Choose owner' : '—')}</select></label>
         <div class="full" id="tgt"></div>
       </div>
-      <details class="more" ${d.opp === 'Yes' ? 'open' : ''}><summary>Sales opportunity & follow-up (optional)</summary>
+      <details class="more" ${d.opp === 'Yes' ? 'open' : ''}><summary>${P().seeOpp ? 'Sales opportunity & follow-up' : 'Follow-up'} (optional)</summary>
         <div class="grid" style="margin-top:6px">
-          <label class="f">Opportunity?<select name="opp">${opts(L['Yes / No'], d.opp, '—')}</select></label>
+          ${P().seeOpp ? `<label class="f">Opportunity?<select name="opp">${opts(L['Yes / No'], d.opp, '—')}</select></label>
           <label class="f">Opportunity type<select name="oppType">${opts(L['Opportunity Type'], d.oppType, '—')}</select></label>
           <label class="f">Opportunity ME<select name="oppMe">${opts(meList, d.oppMe, '—')}</select></label>
-          <label class="f">Estimated value (LKR)<input name="oppValue" inputmode="numeric" value="${esc(d.oppValue)}"></label>
+          <label class="f">Estimated value (LKR)<input name="oppValue" inputmode="numeric" value="${esc(d.oppValue)}"></label>` : ''}
           <label class="f">Next action<input name="nextAction" value="${esc(d.nextAction)}"></label>
           <label class="f">Next follow-up date<input type="date" name="followUp" value="${esc(d.followUp)}"></label>
         </div></details>
@@ -872,7 +891,7 @@ function scopesFor() {
   out.push(['mine', 'Assigned to me']);
   if (isSales() || m.role === 'head') out.push(['accounts', 'My accounts']);
   if (m.depts.some(d => d !== 'Hotline')) out.push(['dept', m.depts.filter(d => d !== 'Hotline').length > 1 ? 'My departments' : m.depts.filter(d => d !== 'Hotline')[0]]);
-  out.push(['unassigned', 'Not assigned'], ['overdue', 'Overdue'], ['followup', 'Follow-up due'], ['design', 'With Design'], ['all', 'All jobs'], ['closed', 'Closed']);
+  out.push(['unassigned', 'Not assigned'], ['overdue', 'Overdue'], ['followup', 'Follow-up due'], ['design', 'With Design'], ['all', P().scope === 'all' ? 'All jobs' : P().scope === 'dept' ? 'All department jobs' : 'All my jobs'], ['closed', 'Closed']);
   return out;
 }
 function inScope(j, sc) {
@@ -910,7 +929,7 @@ function renderJobs(v) {
     </div>
     ${S.ownerF ? `<div class="ownchip">👤 ${esc(S.ownerF)}<button id="ownx" title="Show everyone">✕</button></div>` : ''}
     <div class="exp"><span class="small">${rows.length} job${rows.length === 1 ? '' : 's'} in this view</span>
-      <button class="btn out sm" id="xr" ${rows.length ? '' : 'disabled'}>⬇ Report (PDF)</button><button class="btn out sm" id="xx" ${rows.length ? '' : 'disabled'}>⬇ Excel</button></div>
+      ${P().canExport ? `<button class="btn out sm" id="xr" ${rows.length ? '' : 'disabled'}>⬇ Report (PDF)</button><button class="btn out sm" id="xx" ${rows.length ? '' : 'disabled'}>⬇ Excel</button>` : ''}</div>
     <div class="list">${rows.map(jobCard).join('') || `<div class="card empty" style="grid-column:1/-1">No jobs here${S.scope === 'mine' ? ' — nothing assigned to you right now 👍' : ''}.</div>`}</div>`;
   $$('.chip', v).forEach(b => b.onclick = () => { S.scope = b.dataset.sc; S.showClosed = false; renderJobs(v); });
   $('#q').oninput = e => { S.q = e.target.value; clearTimeout(renderJobs.t); renderJobs.t = setTimeout(() => { renderJobs(v); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); };
@@ -918,8 +937,7 @@ function renderJobs(v) {
   $('#so').onchange = e => { S.sort = e.target.value; renderJobs(v); };
   $$('.job', v).forEach(c => c.onclick = () => openJob(c.dataset.ref));
   if ($('#ownx')) $('#ownx').onclick = () => { S.ownerF = ''; renderJobs(v); };
-  $('#xr').onclick = () => downloadReport(viewRows(), viewTitle());
-  $('#xx').onclick = () => downloadExcel(viewRows(), viewTitle());
+  if ($('#xr', v)) { $('#xr', v).onclick = () => downloadReport(viewRows(), viewTitle()); $('#xx', v).onclick = () => downloadExcel(viewRows(), viewTitle()); }
 }
 /** The jobs shown in the Jobs list right now (tab filter + status + search + sort). */
 function viewRows() {
@@ -1033,13 +1051,13 @@ function jobHtml(j) {
           <label class="f full">Resolution <span class="req">*</span><textarea name="resolution" placeholder="How was it resolved?">${esc(j.resolution)}</textarea></label>
           <label class="f">Customer informed? <span class="req">*</span><select name="informed">${opts(L['Yes / No'], j.informed, '—')}</select></label>
         </div></div>
-      <details class="more" ${j.opp === 'Yes' ? 'open' : ''}><summary>Sales opportunity</summary><div class="grid" style="margin-top:6px">
+      ${j.oppHidden ? '' : `<details class="more" ${j.opp === 'Yes' ? 'open' : ''}><summary>Sales opportunity</summary><div class="grid" style="margin-top:6px">
           <label class="f">Opportunity?<select name="opp">${opts(L['Yes / No'], j.opp, '—')}</select></label>
           <label class="f">Type<select name="oppType">${opts(L['Opportunity Type'], j.oppType, '—')}</select></label>
           <label class="f">Opportunity ME<select name="oppMe">${opts(meList, j.oppMe, '—')}</select></label>
           <label class="f">Estimated value (LKR)<input name="oppValue" inputmode="numeric" value="${esc(j.oppValue)}"></label>
           <label class="f">Sales pipeline ref<input name="pipelineRef" value="${esc(j.pipelineRef)}"></label>
-      </div></details>
+      </div></details>`}
       <details class="more"><summary>Edit customer & request details</summary><div class="grid" style="margin-top:6px">
           <label class="f">Customer / company<input name="customer" value="${esc(j.customer)}"></label>
           <label class="f">Contact person<input name="contact" value="${esc(j.contact)}"></label>
@@ -1574,20 +1592,20 @@ function renderDash(v) {
   const opp = J.filter(j => j.opp === 'Yes');
   const val = opp.reduce((a, j) => a + (Number(j.oppValue) || 0), 0);
   const by = (list, key, order) => { const m = {}; list.forEach(j => { const k = j[key] || '(blank)'; m[k] = (m[k] || 0) + 1; }); const ks = (order || []).filter(k => m[k]).concat(Object.keys(m).filter(k => !(order || []).includes(k))); return ks.map(k => [k, m[k]]); };
+  const p = P();
   const k = [
     ['Total cases', J.length, '', 'all'], ['Open cases', open.length, '', 'attention'],
     ['P1 Critical open', open.filter(j => j.priority === 'P1 Critical').length, 'red', 'attention'],
     ['Overdue', fl.filter(x => x === 'OVERDUE').length, 'red', 'overdue'], ['Follow-up due', fl.filter(x => x === 'FOLLOW-UP DUE').length, 'amb', 'followup'],
     ['Not assigned', open.filter(j => !j.owner).length, 'amb', 'unassigned'], ['Closed / resolved', J.length - open.length, 'grn', 'closed'],
-    ['Sales opportunities', opp.length, '', 'all'], ['Opportunity value (LKR)', val.toLocaleString('en-US'), '', 'all']
-  ];
+  ].concat(p.seeOpp ? [['Sales opportunities', opp.length, '', 'all'], ['Opportunity value (LKR)', val.toLocaleString('en-US'), '', 'all']] : []);
   const owners = {}; open.forEach(j => { if (!j.owner) return; const o = owners[j.owner] || (owners[j.owner] = [0, 0]); o[0]++; if (flagOf(j) === 'OVERDUE') o[1]++; });
   const mes = {}; opp.forEach(j => { const n = j.oppMe || '(not set)'; const o = mes[n] || (mes[n] = [0, 0]); o[0]++; o[1] += Number(j.oppValue) || 0; });
   const resp = J.filter(j => j.respondedAt && j.assignedAt && j.respondedAt !== j.assignedAt); // migrated cases have no real response time
   const onTime = resp.filter(j => new Date(j.respondedAt) <= new Date(j.targetBy)).length;
   v.innerHTML = `
-    <div class="exp"><span class="small">All ${J.length} jobs (open and closed)</span>
-      <button class="btn out sm" id="xr">⬇ Report (PDF)</button><button class="btn out sm" id="xx">⬇ Excel</button></div>
+    <div class="exp"><span class="small">${p.scope === 'all' ? 'All' : 'Showing ' + esc(scopeText()) + ' —'} ${J.length} job${J.length === 1 ? '' : 's'} (open and closed)</span>
+      ${p.canExport ? '<button class="btn out sm" id="xr">⬇ Report (PDF)</button><button class="btn out sm" id="xx">⬇ Excel</button>' : ''}</div>
     <div class="kpis">${k.map(([l, n, c, sc]) => `<div class="kpi ${c}" data-sc="${sc}"><div class="v">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join('')}
       <div class="kpi grn"><div class="v">${resp.length ? Math.round(onTime / resp.length * 100) + '%' : '—'}</div><div class="l">Responded on time (${resp.length} jobs)</div></div></div>
     ${feedbackSection(J)}
@@ -1596,13 +1614,65 @@ function renderDash(v) {
       <div class="card"><h3>Open jobs by owner <span class="small">(overdue)</span></h3>${bars(Object.entries(owners).sort((a, b) => b[1][0] - a[1][0]).map(([n, o]) => [n, o[0], o[0] + (o[1] ? ' (' + o[1] + ')' : '')]))}</div>
       <div class="card"><h3>Cases by category</h3>${bars(by(J, 'category', S.lists.Category))}</div>
       <div class="card"><h3>Cases by status</h3>${bars(by(J, 'status', S.lists.Status))}</div>
-      <div class="card"><h3>Opportunities by ME</h3>${bars(Object.entries(mes).sort((a, b) => b[1][1] - a[1][1]).map(([n, o]) => [n, o[1], o[0] + ' · ' + (o[1] / 1e6).toFixed(2) + 'M']))}</div>
+      ${p.seeOpp ? `<div class="card"><h3>Opportunities by ME</h3>${bars(Object.entries(mes).sort((a, b) => b[1][1] - a[1][1]).map(([n, o]) => [n, o[1], o[0] + ' · ' + (o[1] / 1e6).toFixed(2) + 'M']))}</div>` : ''}
       <div class="card"><h3>Cases by channel</h3>${bars(by(J, 'channel', S.lists.Channel))}</div>
     </div>`;
   $$('[data-fb="low"]', v).forEach(e => e.onclick = () => { S.tab = 'jobs'; S.scope = 'all'; S.showClosed = true; S.statusF = ''; S.q = 'Low customer rating'; S.ownerF = ''; render(); });
-  $('#xr').onclick = () => downloadReport(allRowsSorted(), 'All jobs');
-  $('#xx').onclick = () => downloadExcel(allRowsSorted(), 'All jobs');
+  if ($('#xr', v)) { $('#xr', v).onclick = () => downloadReport(allRowsSorted(), p.scope === 'all' ? 'All jobs' : 'My jobs'); $('#xx', v).onclick = () => downloadExcel(allRowsSorted(), p.scope === 'all' ? 'All jobs' : 'My jobs'); }
   $$('.kpi[data-sc]', v).forEach(e => e.onclick = () => { S.tab = 'jobs'; S.scope = e.dataset.sc; S.statusF = ''; S.q = ''; render(); });
+}
+
+// ====== SETTINGS (Head of Support only) ======
+const SET_LABEL = {
+  'Jobs visible to: Hotline': 'Hotline can see',
+  'Jobs visible to: Department Heads': 'Department Heads can see',
+  'Jobs visible to: Members': 'Team members can see',
+  'Sales opportunity details visible to': 'Sales opportunity details (type, ME, value, pipeline ref)',
+  'Customer list visible to': 'Customers tab & name suggestions',
+  'Report downloads (PDF / Excel) allowed for': 'PDF / Excel downloads',
+  'Response hours: P1 Critical': 'P1 Critical', 'Response hours: P2 High': 'P2 High', 'Response hours: P3 Normal': 'P3 Normal', 'Response hours: Low': 'Low',
+  'Daily summary hour': 'Daily summary time (hour, 0–23)',
+  'Daily summary for Hotline and Department Heads': 'Daily summary for Hotline & Department Heads shows',
+  'Weekly summary day': 'Weekly report day (to Head of Support)',
+  'Customer feedback: ask automatically when a job is completed': 'Ask the customer for a rating when a job is completed',
+  'Customer feedback: low rating at or below': 'Low rating = this many stars or fewer',
+  'Customer feedback: open a complaint job for low ratings': 'Open a complaint job for a low rating'
+};
+const SET_HELP = {
+  'Who can see which jobs': 'Head of Support always sees every job. <b>Own jobs</b> = jobs assigned to them, received by them, or where they are the Account ME. Hotline also always sees jobs that are not assigned yet, so they can assign them. The Dashboard, Team view and downloads only count the jobs each person can see.',
+  'Sales leads and customer data': 'Use these to keep sales leads and customer contacts inside the right team. A job’s own Account ME always sees its opportunity details.',
+  'Response times (hours)': 'How long the owner has to respond after a job is assigned. Changes apply to jobs assigned from now on.',
+  'Summaries': 'Management always gets the whole-company daily summary. The weekly report goes to everyone in Head of Support.',
+  'Customer feedback': 'Rating link sent by email (and offered for WhatsApp) when a job is Resolved / Closed.'
+};
+async function renderSettings(v) {
+  if (!S.setList) {
+    v.innerHTML = '<div class="card empty">Loading settings…</div>';
+    try { S.setList = await call('settingsGet'); } catch (e) { v.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
+    if (S.tab !== 'set') return;
+  }
+  const groups = [...new Set(S.setList.map(x => x.g))];
+  const field = x => `<label class="f">${esc(SET_LABEL[x.k] || x.k)}${x.o
+    ? `<select name="${esc(x.k)}">${x.o.map(o => `<option ${String(o) === String(x.v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+    : `<input name="${esc(x.k)}" type="number" inputmode="numeric" min="${x.n[0]}" max="${x.n[1]}" step="1" value="${esc(x.v)}" required>`}</label>`;
+  v.innerHTML = `<style>#setf .card{margin-bottom:12px}</style><form id="setf">
+    <div class="card"><h3 style="margin-top:0">⚙ Settings</h3><p class="small" style="margin:0">Only Head of Support can see and change these. Everyone gets the new rules the next time their app refreshes (within a few minutes) or when they sign in again.</p></div>
+    ${groups.map(g => `<div class="card"><h3 style="margin-top:0">${esc(g)}</h3>${SET_HELP[g] ? `<p class="small" style="margin:0 0 10px">${SET_HELP[g]}</p>` : ''}<div class="grid">${S.setList.filter(x => x.g === g).map(field).join('')}</div></div>`).join('')}
+    <div class="row"><button type="button" class="btn out" id="setr">Undo changes</button><span class="sp"></span><button class="btn pri" style="min-width:180px">Save settings</button></div>
+  </form>`;
+  $('#setr', v).onclick = () => renderSettings(v);
+  $('#setf', v).onsubmit = async e => {
+    e.preventDefault();
+    const values = {};
+    S.setList.forEach(x => { const el = e.target.elements[x.k]; if (el) values[x.k] = el.value; });
+    try {
+      const r = await act(() => call('settingsSave', { values }));
+      S.setList = r.settings;
+      toast(r.changed ? 'Settings saved (' + r.changed + ' change' + (r.changed === 1 ? '' : 's') + ')' : 'No changes to save');
+      if (r.changed) { try { const d = await call('boot'); S.hours = d.hours; S.perms = d.perms || S.perms; } catch (err) { } }
+      renderSettings(v);
+    } catch (err) { }
+  };
 }
 
 // ====== CUSTOMERS ======
@@ -1637,15 +1707,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = 
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !S.me) return;
   clearShownNotifications();
-  try { const d = await call('jobs'); S.jobs = d.jobs; if (!S.openRef) renderView(); } catch (e) { }
+  try { const d = await call('jobs'); if (!applyJobs(d) && !S.openRef) renderView(); } catch (e) { }
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', async e => {
   const m = e.data || {};
   if (!S.me) return;
-  if (m.type === 'refresh') { try { const d = await call('jobs'); S.jobs = d.jobs; if (!S.openRef) renderView(); } catch (err) { } }
+  if (m.type === 'refresh') { try { const d = await call('jobs'); if (!applyJobs(d) && !S.openRef) renderView(); } catch (err) { } }
   if (m.type === 'open') {
     const ref = decodeURIComponent(String(m.url || '').split('#')[1] || '');
-    try { const d = await call('jobs'); S.jobs = d.jobs; } catch (err) { }
+    try { const d = await call('jobs'); applyJobs(d); } catch (err) { }
     if (/^RR-/.test(ref)) openJob(ref); else renderView();
     clearShownNotifications();
   }

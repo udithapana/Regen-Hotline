@@ -180,6 +180,9 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--ink2);padding:6p
 .doc .dn small{color:var(--ink2);font-size:12px}
 .pill.sv-req{background:#fff4e5;color:#b54708}.pill.sv-ok{background:#e7f6ee;color:#067647}.pill.sv-done{background:#eef4ff;color:#1d4ed8}
 .svc{border-left:4px solid #f79009}
+.lst{display:flex;flex-direction:column;gap:4px}.li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 6px 4px 10px}
+.li .lv{font-weight:600}.li small{color:var(--ink2)}.li small.new{color:#067647}
+.h{padding:7px 0;border-bottom:1px solid var(--line)}.h small{color:var(--ink2)}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{position:relative;padding:0 0 12px 18px;border-left:2px solid var(--line);margin-left:6px}
 .tl li::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--green)}
@@ -453,6 +456,7 @@ const footerHtml = () => `<footer>© ${new Date().getFullYear()} Regen Renewable
 // ====== SHELL ======
 function interfaceName() {
   const m = S.me;
+  if (m.admin) return 'Super Admin' + (m.depts.length ? ' · ' + m.depts.filter(d => d !== 'Hotline').join(' & ') : '');
   if (m.role === 'hotline') return 'Hotline desk';
   if (m.role === 'head') return 'Head of Support & Management';
   if (m.role === 'depthead') return 'Head of ' + (m.depts.filter(d => d !== 'Hotline').join(' & ') || 'department');
@@ -468,6 +472,7 @@ function tabsFor() {
   if (svAllowed()) out.splice(2, 0, ['sv', '📍 Site visits']);
   if (p.seeCust) out.push(['cust', 'Customers']);
   if (p.settings) out.push(['set', '⚙ Settings']);
+  if (S.me.admin) out.push(['admin', '🛡 Admin']);
   return out;
 }
 function defaultScope() {
@@ -507,6 +512,7 @@ function renderView() {
   if (S.tab === 'team') return renderTeam(v);
   if (S.tab === 'set') return renderSettings(v);
   if (S.tab === 'sv') return renderSiteVisits(v);
+  if (S.tab === 'admin') return renderAdmin(v);
   return renderJobs(v);
 }
 function toggleMenu() {
@@ -1170,6 +1176,7 @@ function jobHtml(j) {
       ${(canEditCore(j) || eq(j.owner, S.me.name)) && isOpen(j) ? `<button class="btn navy sm" id="ho">${j.owner ? '⇄ Hand off / add people' : '👤 Assign'}</button>` : ''}
       ${canDesign ? `<button class="btn out sm" id="dz">✏ Send to Design</button>` : ''}
       ${svAllowed() && isOpen(j) && !SV_OPEN.includes(j.svState) ? `<button class="btn out sm" id="svr">📍 Request site visit</button>` : ''}
+      ${S.me.admin ? `<button class="btn red sm" id="jdel">🗑 Delete job</button>` : ''}
     </div>
     ${svCardHtml(j)}
 
@@ -1263,6 +1270,7 @@ function wireJob(ov, j) {
   };
   const ho = $('#ho', ov); if (ho) ho.onclick = () => handoffDialog(j);
   wireSv(ov, j);
+  const jd = $('#jdel', ov); if (jd) jd.onclick = () => deleteJobDialog(j);
   const dz = $('#dz', ov); if (dz) dz.onclick = () => designDialog(j);
   const fa = $('#fbask', ov);
   if (fa) fa.onclick = async () => { try { const r = await act(() => call('fbLink', { ref: j.ref })); mergeJob(r.job); openJob(j.ref); feedbackAskDialog(r.fb, j.contact || j.customer); } catch (e) { } };
@@ -1454,7 +1462,7 @@ function memberDialog(m, dept) {
   const isNew = !m, head = S.me.role === 'head';
   const deptChoices = head ? (S.lists.Department || []).concat(['Hotline']) : S.me.depts.filter(d => d !== 'Hotline');
   const cur = m ? m.depts : [dept || deptChoices[0]];
-  const roles = head ? [['member', 'Member'], ['depthead', 'Department Head'], ['hotline', 'Hotline'], ['head', 'Head of Support / Management']] : [['member', 'Member']];
+  const roles = head ? [['member', 'Member'], ['depthead', 'Department Head'], ['hotline', 'Hotline'], ['head', 'Head of Support / Management']].concat(S.me.admin || (m && m.role === 'admin') ? [['admin', 'Super Admin']] : []) : [['member', 'Member']];
   dialog(`<h3>${isNew ? 'Add team member' : 'Edit ' + esc(m.name)}</h3>
     <form id="mf" autocomplete="off"><div class="grid">
       ${isNew ? `<label class="f full">Name <span class="req">*</span><input name="name" required maxlength="40" placeholder="As it should appear in the app, e.g. Nuwan P"></label>` : ''}
@@ -1465,7 +1473,7 @@ function memberDialog(m, dept) {
       ${isNew ? '' : `<label class="f">Status<select name="active"><option value="1" ${m.active ? 'selected' : ''}>Active</option><option value="0" ${m.active ? '' : 'selected'}>Switched off (can't sign in)</option></select></label>`}
     </div>
     <p class="hint">${isNew ? 'A PIN is created for them. If you add an email, they get a welcome email with the link and PIN (you are copied).' : 'Names cannot be changed because jobs are linked to them. To remove someone, switch them off.'}</p>
-    <div class="row" style="margin-top:12px">${isNew ? '' : '<button type="button" class="btn out" id="mpin">Reset PIN</button>'}<span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">${isNew ? 'Add member' : 'Save'}</button></div></form>`, d => {
+    <div class="row" style="margin-top:12px">${isNew ? '' : '<button type="button" class="btn out" id="mpin">Reset PIN</button>'}${!isNew && S.me.admin && m.name !== S.me.name ? '<button type="button" class="btn red" id="mdel">🗑 Delete</button>' : ''}<span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">${isNew ? 'Add member' : 'Save'}</button></div></form>`, d => {
     const f = $('#mf', d);
     f.onsubmit = async ev => {
       ev.preventDefault();
@@ -1478,6 +1486,11 @@ function memberDialog(m, dept) {
         d.remove();
         if (r.pin) pinDialog2(r.name, r.pin, member.whatsapp, true);
       } catch (e) { }
+    };
+    const md = $('#mdel', d);
+    if (md) md.onclick = async () => {
+      if (!md.dataset.sure) { md.dataset.sure = '1'; md.textContent = 'Tap again to delete ' + m.name; setTimeout(() => { delete md.dataset.sure; md.textContent = '🗑 Delete'; }, 4000); return; }
+      try { const r = await act(() => call('staffDelete', { name: m.name }), m.name + ' deleted'); await afterTeamChange(r.staff); d.remove(); } catch (e) { }
     };
     const rp = $('#mpin', d);
     if (rp) rp.onclick = async () => {
@@ -1985,6 +1998,106 @@ function renderSvForm(v) {
   };
 }
 
+// ====== SUPER ADMIN ======
+function deleteJobDialog(j) {
+  dialog(`<h3>🗑 Delete ${esc(j.ref)}?</h3><p>${esc(j.customer)} · ${esc(j.category)} · ${esc(j.status)}</p>
+    <p class="small">The job is removed from the register and every list, and moved to <b>Admin → Deleted jobs</b>, where you can restore it or delete it forever. Its number is never re-used.</p>
+    <form id="jdf"><label class="f">Reason <span class="req">*</span><input name="reason" required placeholder="e.g. Duplicate of RR-SAL-2026-0012 / test entry"></label>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn red">Delete job</button></div></form>`, d => {
+    $('#jdf', d).onsubmit = async e => {
+      e.preventDefault();
+      try { await act(() => call('jobDelete', { ref: j.ref, reason: e.target.reason.value }), j.ref + ' deleted'); S.jobs = S.jobs.filter(x => x.ref !== j.ref); d.remove(); closeJob(); renderView(); } catch (err) { }
+    };
+  });
+}
+async function renderAdmin(v) {
+  const tabs = [['sys', 'System'], ['lists', 'Dropdown lists'], ['del', 'Deleted jobs'], ['act', 'Activity log']];
+  S.adm = S.adm || 'sys';
+  v.innerHTML = `<div class="row" style="margin-bottom:10px"><div style="flex:1"><h2 style="margin:0">🛡 Super Admin</h2><p class="small" style="margin:2px 0 0">Full access. Everything here is recorded in the Log sheet. Access & app rules are in <b>⚙ Settings</b>; team members in <b>Team</b>.</p></div></div>
+    <div class="chips" style="margin-bottom:12px">${tabs.map(([k, l]) => `<button class="chip ${S.adm === k ? 'on' : ''}" data-adm="${k}">${l}</button>`).join('')}</div><style>#admv .card{margin-bottom:12px}</style><div id="admv"><div class="card empty">Loading…</div></div>`;
+  $$('[data-adm]', v).forEach(b => b.onclick = () => { S.adm = b.dataset.adm; renderAdmin(v); });
+  const w = $('#admv', v);
+  try {
+    if (S.adm === 'sys') return admSystem(w, await call('adminInfo'));
+    if (S.adm === 'lists') return admLists(w, await call('listsAll'));
+    if (S.adm === 'del') return admDeleted(w, await call('deletedList'));
+    if (S.adm === 'act') return admActivity(w);
+  } catch (e) { w.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+}
+function admSystem(w, i) {
+  const ok = (b, t, f) => `<span class="pill ${b ? 'sv-ok' : 'f-OVERDUE'}">${b ? '✓ ' + t : '✗ ' + (f || t)}</span>`;
+  w.innerHTML = `<div class="kpis">
+      <div class="kpi"><div class="v">${i.jobs}</div><div class="l">Jobs (${i.open} open)</div></div><div class="kpi"><div class="v">${i.staff}</div><div class="l">Active staff</div></div>
+      <div class="kpi"><div class="v">${i.customers}</div><div class="l">Customers</div></div><div class="kpi"><div class="v">${i.deleted}</div><div class="l">Deleted jobs</div></div></div>
+    <div class="card"><h3 style="margin-top:0">Health</h3><dl class="dl">
+      <dt>15-minute timer</dt><dd>${ok(i.timer, 'Running', 'Not set — run setup in Apps Script')}</dd>
+      <dt>Phone notifications</dt><dd>${ok(i.push, 'Ready', 'Firebase not set')} · ${i.devices} phone${i.devices === 1 ? '' : 's'}</dd>
+      <dt>Emails left today</dt><dd>${i.mailQuota === null ? '—' : '<b>' + i.mailQuota + '</b>'}</dd>
+      <dt>Documents (Drive)</dt><dd>${ok(i.files, 'Ready', 'Run authorizeFiles once')}</dd>
+      <dt>Design Jobs link</dt><dd>${ok(i.designKey, 'Key set', 'DJ_SALES_KEY missing')}${i.designSync ? ' · last sync ' + esc(fmt(i.designSync)) : ''}${i.designError ? ' · <span class="od">' + esc(i.designError) + '</span>' : ''}</dd>
+      <dt>Last daily summary</dt><dd>${esc(i.summaryDay || '—')}</dd><dt>Last weekly report</dt><dd>${esc(i.weeklyDay || '—')}</dd>
+      <dt>Data sheet</dt><dd><a href="${esc(i.sheetUrl)}" target="_blank" rel="noopener">Open Google Sheet</a></dd></dl></div>
+    <div class="card"><h3 style="margin-top:0">Run now</h3><div class="row" style="flex-wrap:wrap;gap:6px">
+      <button class="btn out sm" data-run="flags">⟳ Refresh overdue flags</button><button class="btn out sm" data-run="sync">✏ Sync Design Jobs</button>
+      <button class="btn out sm" data-run="daily">☀ Send daily summary</button><button class="btn out sm" data-run="weekly">📊 Send weekly report</button></div>
+      <p class="small" style="margin:8px 0 0">Summaries go to their normal recipients straight away.</p></div>
+    <div class="card" style="border:1px solid #fda29b"><h3 style="margin-top:0;color:var(--red)">Danger zone</h3>
+      <div class="row"><div style="flex:1"><b>Sign everyone out</b><p class="small" style="margin:2px 0 0">Everyone must sign in again with their PIN (use after a phone is lost or a PIN leaked). You stay signed in.</p></div><button class="btn red sm" id="sout">Sign everyone out</button></div></div>`;
+  $$('[data-run]', w).forEach(b => b.onclick = async () => { try { await act(() => call('adminRun', { what: b.dataset.run }), 'Done'); if (b.dataset.run !== 'daily' && b.dataset.run !== 'weekly') { const d = await call('jobs'); applyJobs(d); } renderAdmin($('#view')); } catch (e) { } });
+  const so = $('#sout', w);
+  so.onclick = async () => {
+    if (!so.dataset.sure) { so.dataset.sure = '1'; so.textContent = 'Tap again to sign everyone out'; setTimeout(() => { delete so.dataset.sure; so.textContent = 'Sign everyone out'; }, 4000); return; }
+    try { const r = await act(() => call('adminSignOut'), 'Everyone signed out'); S.token = r.token; lsSet(LS.auth, r.token); } catch (e) { }
+  };
+}
+function admLists(w, lists) {
+  const LBL = { 'ME / Owner': 'Account / ME names', 'Yes / No': 'Yes / No' };
+  w.innerHTML = `<p class="small" style="margin-top:0">Add, remove or re-order the choices in the app's dropdowns. Items used by the app's rules are locked 🔒. Removing an item does not change old jobs that already use it (the number shows how many jobs use it).</p>
+    ${lists.filter(l => l.name !== 'Yes / No').map((l, li) => `<div class="card" data-li="${li}"><h3 style="margin-top:0">${esc(LBL[l.name] || l.name)} <span class="small">(${l.items.length})</span></h3>
+      <div class="lst">${l.items.map((it, k) => `<div class="li" data-v="${esc(it.v)}"><span class="lv">${esc(it.v)}</span>${it.n ? `<small>${it.n} job${it.n === 1 ? '' : 's'}</small>` : ''}
+        <span class="sp"></span><button class="btn out sm" data-up="${k}" ${k ? '' : 'disabled'} title="Move up">▲</button>${it.locked ? '<span title="Used by the app" style="width:34px;text-align:center">🔒</span>' : `<button class="btn out sm" data-rm="${k}" title="Remove">✕</button>`}</div>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><input class="in" placeholder="Add a new choice…" data-add style="flex:1"><button class="btn out sm" data-addb>＋ Add</button><button class="btn pri sm" data-save disabled>Save</button></div></div>`).join('')}`;
+  const shown = lists.filter(l => l.name !== 'Yes / No');
+  $$('[data-li]', w).forEach(card => {
+    const l = shown[+card.dataset.li]; let items = l.items.map(x => x.v);
+    const dirty = () => { $('[data-save]', card).disabled = false; };
+    const redraw = () => { const lst = $('.lst', card); lst.innerHTML = items.map((x, k) => { const it = l.items.find(y => y.v === x) || { v: x, n: 0 }; return `<div class="li"><span class="lv">${esc(x)}</span>${it.n ? `<small>${it.n} jobs</small>` : it.locked ? '' : '<small class="new">new</small>'}<span class="sp"></span><button class="btn out sm" data-up="${k}" ${k ? '' : 'disabled'}>▲</button>${it.locked ? '<span style="width:34px;text-align:center">🔒</span>' : `<button class="btn out sm" data-rm="${k}">✕</button>`}</div>`; }).join(''); wire(); };
+    const wire = () => {
+      $$('[data-up]', card).forEach(b => b.onclick = () => { const k = +b.dataset.up; [items[k - 1], items[k]] = [items[k], items[k - 1]]; dirty(); redraw(); });
+      $$('[data-rm]', card).forEach(b => b.onclick = () => { items.splice(+b.dataset.rm, 1); dirty(); redraw(); });
+    };
+    wire();
+    const add = () => { const inp = $('[data-add]', card), x = inp.value.replace(/\s+/g, ' ').trim(); if (!x) return; if (items.includes(x)) return toast('Already in the list', true); items.push(x); inp.value = ''; dirty(); redraw(); };
+    $('[data-addb]', card).onclick = add; $('[data-add]', card).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    $('[data-save]', card).onclick = async () => {
+      try { const r = await act(() => call('listSave', { name: l.name, items }), l.name + ' saved'); const d = await call('boot'); S.lists = d.lists; admLists(w, r); } catch (e) { }
+    };
+  });
+}
+function admDeleted(w, list) {
+  w.innerHTML = list.length ? `<div class="card"><h3 style="margin-top:0">Deleted jobs <span class="small">(${list.length})</span></h3><div class="docs">${list.map((x, i) => `<div class="doc"><span class="di">🗑</span>
+      <span class="dn"><b>${esc(x.ref)} · ${esc(x.customer)}</b><small>${esc(x.category)} · was ${esc(x.status)} · deleted ${esc(fmt(x.at, true))} by ${esc(x.by)} — ${esc(x.reason)}</small></span>
+      <button class="btn out sm" data-rs="${i}">↩ Restore</button><button class="btn red sm" data-pg="${i}">Delete forever</button></div>`).join('')}</div></div>`
+    : '<div class="card empty">No deleted jobs.</div>';
+  $$('[data-rs]', w).forEach(b => b.onclick = async () => { const x = list[+b.dataset.rs]; try { await act(() => call('jobRestore', { ref: x.ref }), x.ref + ' restored'); const d = await call('jobs'); applyJobs(d); admDeleted(w, await call('deletedList')); } catch (e) { } });
+  $$('[data-pg]', w).forEach(b => b.onclick = async () => {
+    const x = list[+b.dataset.pg];
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again — cannot be undone'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Delete forever'; }, 4000); return; }
+    try { await act(() => call('jobPurge', { ref: x.ref }), x.ref + ' deleted forever'); admDeleted(w, await call('deletedList')); } catch (e) { }
+  });
+}
+async function admActivity(w) {
+  w.innerHTML = `<div class="tools"><input class="in" id="aq" type="search" placeholder="Search name, ref, action… (e.g. Kanishka, Settings, deleted)" value="${esc(S.aq || '')}"></div><div id="al"><div class="card empty">Loading…</div></div>`;
+  const load = async () => {
+    try {
+      const rows = await call('activity', { q: S.aq || '', limit: 300 });
+      $('#al', w).innerHTML = rows.length ? `<div class="card"><div class="hist">${rows.map(r => `<div class="h"><small>${esc(fmt(r.at, true))} · <b>${esc(r.by)}</b> · ${/^RR-/.test(r.ref) ? `<a href="#${esc(r.ref)}">${esc(r.ref)}</a>` : esc(r.ref)}</small><div><b>${esc(r.action)}</b>${r.detail ? ' — ' + esc(r.detail) : ''}</div></div>`).join('')}</div></div>` : '<div class="card empty">Nothing found.</div>';
+    } catch (e) { $('#al', w).innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+  };
+  $('#aq', w).oninput = e => { S.aq = e.target.value; clearTimeout(admActivity.t); admActivity.t = setTimeout(load, 400); };
+  load();
+}
+
 // ====== SETTINGS (Head of Support only) ======
 const SET_LABEL = {
   'Jobs visible to: Hotline': 'Hotline can see',
@@ -1999,7 +2112,8 @@ const SET_LABEL = {
   'Weekly summary day': 'Weekly report day (to Head of Support)',
   'Customer feedback: ask automatically when a job is completed': 'Ask the customer for a rating when a job is completed',
   'Customer feedback: low rating at or below': 'Low rating = this many stars or fewer',
-  'Customer feedback: open a complaint job for low ratings': 'Open a complaint job for a low rating'
+  'Customer feedback: open a complaint job for low ratings': 'Open a complaint job for a low rating',
+  'App URL': 'App link (used in emails & notifications)', 'Design Jobs API URL': 'Design Jobs backend link (/exec)', 'Design Jobs sender name': 'Design Jobs sender name'
 };
 const SET_HELP = {
   'Who can see which jobs': 'Head of Support always sees every job. <b>Own jobs</b> = jobs assigned to them, received by them, or where they are the Account ME. Hotline also always sees jobs that are not assigned yet, so they can assign them. The Dashboard, Team view and downloads only count the jobs each person can see.',
@@ -2017,6 +2131,7 @@ async function renderSettings(v) {
   const groups = [...new Set(S.setList.map(x => x.g))];
   const field = x => `<label class="f">${esc(SET_LABEL[x.k] || x.k)}${x.o
     ? `<select name="${esc(x.k)}">${x.o.map(o => `<option ${String(o) === String(x.v) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+    : x.t ? `<input name="${esc(x.k)}" type="${x.t === 'url' ? 'url' : 'text'}" value="${esc(x.v)}" required>`
     : `<input name="${esc(x.k)}" type="number" inputmode="numeric" min="${x.n[0]}" max="${x.n[1]}" step="1" value="${esc(x.v)}" required>`}</label>`;
   v.innerHTML = `<style>#setf .card{margin-bottom:12px}</style><form id="setf">
     <div class="card"><h3 style="margin-top:0">⚙ Settings</h3><p class="small" style="margin:0">Only Head of Support can see and change these. Everyone gets the new rules the next time their app refreshes (within a few minutes) or when they sign in again.</p></div>
@@ -2052,6 +2167,12 @@ function renderCust(v) {
     <div class="cust">${pool.slice(0, 200).map((c, i) => `<div class="card" data-i="${i}"><b>${esc(c.customer)}</b><div class="small">${esc([c.contact, c.mobile].filter(Boolean).join(' · '))}</div><div class="small">${esc(c.site)}${c.me ? ' · ME ' + esc(c.me) : ''}</div>
       <div class="row" style="margin-top:8px"><span class="pill">${c.n} job${c.n === 1 ? '' : 's'}</span>${c.open ? `<span class="pill s-Assigned">${c.open} open</span>` : ''}<span class="sp"></span><button class="btn pri sm" data-new="${i}">＋ New job</button></div></div>`).join('')}</div>`;
   $('#cq').oninput = e => { S.cq = e.target.value; clearTimeout(renderCust.t); renderCust.t = setTimeout(() => { renderCust(v); const el = $('#cq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); };
+  if (S.me.admin) $$('.cust .card', v).forEach(el => { const c = pool[+el.dataset.i]; const row = $('.row', el); if (!row) return;
+    const b = document.createElement('button'); b.className = 'btn out sm'; b.textContent = '🗑'; b.title = 'Delete customer';
+    b.onclick = async e => { e.stopPropagation();
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again'; setTimeout(() => { delete b.dataset.sure; b.textContent = '🗑'; }, 4000); return; }
+      try { const r = await act(() => call('custDelete', { c: { customer: c.customer, mobile: c.mobile } }), c.customer + ' deleted'); S.customers = r.customers; renderCust(v); } catch (err) { } };
+    row.insertBefore(b, row.lastElementChild); });
   $$('[data-new]', v).forEach(b => b.onclick = e => {
     e.stopPropagation();
     const c = pool[+b.dataset.new];

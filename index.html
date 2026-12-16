@@ -178,6 +178,8 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--ink2);padding:6p
 .doc{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .doc .di{font-size:22px}.doc .dn{flex:1;min-width:0;display:flex;flex-direction:column}.doc .dn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .doc .dn small{color:var(--ink2);font-size:12px}
+.pill.sv-req{background:#fff4e5;color:#b54708}.pill.sv-ok{background:#e7f6ee;color:#067647}.pill.sv-done{background:#eef4ff;color:#1d4ed8}
+.svc{border-left:4px solid #f79009}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{position:relative;padding:0 0 12px 18px;border-left:2px solid var(--line);margin-left:6px}
 .tl li::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--green)}
@@ -463,6 +465,7 @@ function tabsFor() {
   else if (m.role === 'head') out.push(['jobs', 'Jobs'], ['team', 'Team'], ['new', '＋ New job']);
   else if (m.role === 'depthead') out.push(['team', 'Team'], ['jobs', jl], ['new', '＋ New job']);
   else out.push(['jobs', jl], ['new', '＋ New job']);
+  if (svAllowed()) out.splice(2, 0, ['sv', '📍 Site visits']);
   if (p.seeCust) out.push(['cust', 'Customers']);
   if (p.settings) out.push(['set', '⚙ Settings']);
   return out;
@@ -503,6 +506,7 @@ function renderView() {
   if (S.tab === 'cust') return renderCust(v);
   if (S.tab === 'team') return renderTeam(v);
   if (S.tab === 'set') return renderSettings(v);
+  if (S.tab === 'sv') return renderSiteVisits(v);
   return renderJobs(v);
 }
 function toggleMenu() {
@@ -1109,7 +1113,7 @@ function jobCard(j) {
     else if (j.followUp) when = fl === 'FOLLOW-UP DUE' ? `<span class="od">Follow-up overdue · ${esc(fmtDay(j.followUp))}</span>` : `Follow-up ${esc(fmtDay(j.followUp))}`;
   } else when = `${esc(j.status)} ${esc(fmtDay(j.closedDate))}`;
   return `<div class="job ${k}" data-ref="${esc(j.ref)}">
-    <div class="t"><span class="ref">${esc(j.ref)}</span><span class="pill ${prioClass(j.priority)}">${esc(j.priority)}</span><span class="pill ${statClass(j.status)}">${esc(j.status)}</span>${fl === 'OVERDUE' ? '<span class="pill f-OVERDUE">OVERDUE</span>' : fl === 'FOLLOW-UP DUE' ? '<span class="pill f-FOLLOW">FOLLOW-UP</span>' : ''}${j.djRef ? `<span class="pill" title="Design Jobs">✏ ${esc(j.djRef)} ${esc(j.djStatus)}</span>` : ''}</div>
+    <div class="t"><span class="ref">${esc(j.ref)}</span><span class="pill ${prioClass(j.priority)}">${esc(j.priority)}</span><span class="pill ${statClass(j.status)}">${esc(j.status)}</span>${fl === 'OVERDUE' ? '<span class="pill f-OVERDUE">OVERDUE</span>' : fl === 'FOLLOW-UP DUE' ? '<span class="pill f-FOLLOW">FOLLOW-UP</span>' : ''}${j.djRef ? `<span class="pill" title="Design Jobs">✏ ${esc(j.djRef)} ${esc(j.djStatus)}</span>` : ''}${svPill(j)}</div>
     <div class="cu">${esc(j.customer)}${j.site ? `<span class="small" style="font-weight:400"> · ${esc(j.site)}</span>` : ''}</div>
     <div class="d">${esc(j.category)} — ${esc(j.desc)}</div>
     <div class="b">${j.owner ? `👤 <b>${esc(j.owner)}</b> ${esc(j.dept)}${helpersOf(j).length ? ` <span class="small" title="${esc(helpersOf(j).join(', '))}">+ ${esc(helpersOf(j).length === 1 ? helpersOf(j)[0] : helpersOf(j).length + ' helpers')}</span>` : ''}` : '<b class="od">Not assigned</b>'}${j.files ? ` <span class="small" title="Documents">📎${esc(j.files)}</span>` : ''}<span class="sp"></span>${when}</div>
@@ -1150,7 +1154,7 @@ function jobHtml(j) {
   const owner = staffBy(j.owner);
   const meList = L['ME / Owner'] || [];
   const dlRow = (k, v) => v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '';
-  const canDesign = ed && S.design && !j.djRef && isOpen(j) && (isSales() || ['hotline', 'head'].includes(S.me.role) || S.me.depts.includes('Design'));
+  const canDesign = ed && S.design && !j.djRef && isOpen(j) && (isSales() || ['hotline', 'head'].includes(S.me.role) || inDept(S.me.depts, 'Design'));
   return `
   <div class="shead"><div class="row">
     <div style="flex:1;min-width:0"><div class="ref">${esc(j.ref)}</div><div class="small" style="color:#b8c2d9">${esc(j.customer)}</div></div>
@@ -1165,7 +1169,9 @@ function jobHtml(j) {
       ${owner && owner.wa && !eq(owner.name, S.me.name) ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(owner.wa, `Regen360° job *${j.ref}* — ${j.customer}${j.site ? ', ' + j.site : ''}\n${j.category}: ${j.desc}\nStatus: ${j.status}${j.targetBy && !j.respondedAt ? '\nRespond by ' + fmt(j.targetBy) : ''}\n${location.origin + location.pathname}#${j.ref}`))}">WhatsApp ${esc(j.owner)}</a>` : ''}
       ${(canEditCore(j) || eq(j.owner, S.me.name)) && isOpen(j) ? `<button class="btn navy sm" id="ho">${j.owner ? '⇄ Hand off / add people' : '👤 Assign'}</button>` : ''}
       ${canDesign ? `<button class="btn out sm" id="dz">✏ Send to Design</button>` : ''}
+      ${svAllowed() && isOpen(j) && !SV_OPEN.includes(j.svState) ? `<button class="btn out sm" id="svr">📍 Request site visit</button>` : ''}
     </div>
+    ${svCardHtml(j)}
 
     <div class="card sec"><h3>Customer & request</h3><dl class="dl">
       ${dlRow('Customer', esc(j.customer))}${dlRow('Contact', esc(j.contact))}${dlRow('Mobile', esc(j.mobile))}${dlRow('Email', j.email ? `<a href="mailto:${esc(j.email)}">${esc(j.email)}</a>` : '')}
@@ -1256,6 +1262,7 @@ function wireJob(ov, j) {
     } catch (e) { }
   };
   const ho = $('#ho', ov); if (ho) ho.onclick = () => handoffDialog(j);
+  wireSv(ov, j);
   const dz = $('#dz', ov); if (dz) dz.onclick = () => designDialog(j);
   const fa = $('#fbask', ov);
   if (fa) fa.onclick = async () => { try { const r = await act(() => call('fbLink', { ref: j.ref })); mergeJob(r.job); openJob(j.ref); feedbackAskDialog(r.fb, j.contact || j.customer); } catch (e) { } };
@@ -1791,6 +1798,191 @@ function renderDash(v) {
   $$('[data-fb="low"]', v).forEach(e => e.onclick = () => { S.tab = 'jobs'; S.scope = 'all'; S.showClosed = true; S.statusF = ''; S.q = 'Low customer rating'; S.ownerF = ''; render(); });
   if ($('#xr', v)) { $('#xr', v).onclick = () => downloadReport(allRowsSorted(), p.scope === 'all' ? 'All jobs' : 'My jobs'); $('#xx', v).onclick = () => downloadExcel(allRowsSorted(), p.scope === 'all' ? 'All jobs' : 'My jobs'); }
   $$('.kpi[data-sc]', v).forEach(e => e.onclick = () => { S.tab = 'jobs'; S.scope = e.dataset.sc; S.statusF = ''; S.q = ''; render(); });
+}
+
+// ====== SITE VISITS (Sales / Engineering request → Design confirms ✓ → visit → Design Jobs → back to requester) ======
+const SV_OPEN = ['Requested', 'Confirmed'];
+const svAllowed = () => ['head', 'hotline'].includes(S.me.role) || ['Sales / Marketing', 'Engineering', 'Design'].some(d => inDept(S.me.depts, d));
+const isDesigner = () => inDept(S.me.depts, 'Design');
+const canConfirmSv = j => S.me.role === 'head' || (isDesigner() && (S.me.role === 'depthead' || eq(j.owner, S.me.name)));
+const onSvTeam = j => eq(j.owner, S.me.name) || isHelper(j) || canConfirmSv(j) || S.me.role === 'hotline';
+const svWhen = d => d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Colombo', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) : '';
+const slInput = d => { if (!d) return ''; const x = new Date(new Date(d).getTime() + 330 * 6e4); return x.toISOString().slice(0, 16); };   // Sri Lanka clock for <input type=datetime-local>
+const fromSlInput = v => v ? new Date(v + ':00+05:30').toISOString() : '';
+function svPill(j) {
+  if (j.svState === 'Requested') return '<span class="pill sv-req" title="Waiting for Design to confirm">📍 Visit requested</span>';
+  if (j.svState === 'Confirmed') return `<span class="pill sv-ok" title="Site visit confirmed">📍 ${esc(svWhen(j.svAt))}</span>`;
+  if (j.svState === 'Done' && !(j.djStatus === 'Completed')) return '<span class="pill sv-done">📍 Visited · design & BOQ</span>';
+  return '';
+}
+function svCardHtml(j) {
+  if (!j.svState) return '';
+  const st = { Requested: ['sv-req', 'Waiting for Design to confirm'], Confirmed: ['sv-ok', 'Confirmed'], Done: ['sv-done', 'Visit done — Design team doing design & BOQ'], Cancelled: ['', 'Cancelled'] }[j.svState] || ['', j.svState];
+  const btns = [];
+  if (SV_OPEN.includes(j.svState) && canConfirmSv(j)) btns.push(`<button class="btn pri sm" id="svc">${j.svState === 'Requested' ? '✓ Confirm visit' : '🔁 Reschedule / change team'}</button>`);
+  if (j.svState === 'Confirmed' && onSvTeam(j)) btns.push('<button class="btn navy sm" id="svd">✔ Visit done</button>');
+  if (SV_OPEN.includes(j.svState) && (eq(j.svBy, S.me.name) || canConfirmSv(j) || S.me.role === 'hotline')) btns.push('<button class="btn out sm" id="svx">Cancel visit</button>');
+  const team = [j.owner].concat(helpersOf(j)).filter(Boolean);
+  return `<div class="card sec svc"><h3>📍 Site visit <span class="pill ${st[0]}">${esc(st[1])}</span></h3><dl class="dl">
+    <dt>Requested by</dt><dd><b>${esc(j.svBy)}</b></dd>
+    ${j.svReq ? `<dt>Preferred</dt><dd>${esc(svWhen(j.svReq))}</dd>` : ''}${j.svAlt ? `<dt>Alternative</dt><dd>${esc(svWhen(j.svAlt))}</dd>` : ''}
+    ${j.svAt ? `<dt>Confirmed for</dt><dd><b>${esc(svWhen(j.svAt))}</b></dd>` : ''}
+    ${j.svState !== 'Requested' && team.length ? `<dt>Team</dt><dd>${esc(team.join(', '))}</dd>` : ''}
+    ${j.svState === 'Done' ? `<dt>Design & BOQ</dt><dd>${j.djRef ? `${esc(j.djRef)} · <b>${esc(j.djStatus || '—')}</b>` : '<span class="od">Not sent to Design Jobs yet</span>'}</dd>` : ''}
+  </dl>${btns.length ? `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${btns.join('')}</div>` : ''}
+  ${j.svState === 'Requested' && !canConfirmSv(j) ? '<p class="small" style="margin:8px 0 0">The Design Department Head will confirm the date and the team. You get a notification when it is confirmed.</p>' : ''}
+  ${j.svState === 'Done' && !j.djRef ? '<p class="small" style="margin:8px 0 0">Next: the Design team sends this to <b>Design Jobs</b> (✏ Send to Design above). When Design Jobs marks it <b>Completed</b>, the job goes back to ' + esc(j.svBy) + ' automatically.</p>' : ''}
+  </div>`;
+}
+function wireSv(ov, j) {
+  const b = id => $(id, ov);
+  if (b('#svr')) b('#svr').onclick = () => svRequestDialog(j);
+  if (b('#svc')) b('#svc').onclick = () => svConfirmDialog(j);
+  if (b('#svd')) b('#svd').onclick = () => svDoneDialog(j);
+  if (b('#svx')) b('#svx').onclick = () => dialog(`<h3>Cancel the site visit for ${esc(j.ref)}?</h3><form id="sxf"><label class="f">Reason <span class="req">*</span><textarea name="reason" required placeholder="e.g. Customer postponed until January"></textarea></label>
+      <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Keep visit</button><button class="btn red">Cancel visit</button></div></form>`, d => {
+      $('#sxf', d).onsubmit = async e => { e.preventDefault(); try { const r = await act(() => call('svCancel', { ref: j.ref, reason: e.target.reason.value }), 'Site visit cancelled'); mergeJob(r.job); d.remove(); openJob(j.ref); } catch (err) { } };
+    });
+}
+function svTimeFields(pref, alt) {
+  const min = slInput(Date.now());
+  return `<div class="grid">
+    <label class="f">Preferred date & time <span class="req">*</span><input type="datetime-local" name="preferred" required min="${min}" value="${esc(slInput(pref))}"></label>
+    <label class="f">Alternative date & time<input type="datetime-local" name="alternative" min="${min}" value="${esc(slInput(alt))}"></label>
+  </div>`;
+}
+function svRequestDialog(j) {
+  dialog(`<h3>📍 Request site visit — ${esc(j.ref)}</h3>
+    <p class="small" style="margin-top:0">${esc(j.customer)}${j.site ? ', ' + esc(j.site) : ''}. The request goes to the <b>Design Department Head</b>, who confirms the date and the team. You get a notification when it is confirmed.</p>
+    <form id="srf">${svTimeFields()}
+      <label class="f" style="margin-top:8px">Purpose / notes for Design<textarea name="note" placeholder="e.g. New 20 kW rooftop — measure roof, check DB and CEB meter. Joint inspection with engineering."></textarea></label>
+      <div style="margin-top:8px">${filePickerHtml('Attach bill / photos')}</div>
+      <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">Send request</button></div></form>`, d => {
+    const f = $('#srf', d), docs = wireFilePicker(d);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      try {
+        const files = await docs.get();
+        const r = await act(() => call('svRequest', { ref: j.ref, preferred: fromSlInput(f.preferred.value), alternative: fromSlInput(f.alternative.value), note: f.note.value, files }), 'Site visit request sent to Design');
+        mergeJob(r.job); d.remove(); openJob(j.ref);
+      } catch (err) { }
+    };
+  });
+}
+function svConfirmDialog(j) {
+  const again = j.svState === 'Confirmed';
+  const lead = isDesigner() && !eq(j.owner, S.me.name) && S.me.role !== 'depthead' ? j.owner : j.owner;
+  const curH = helpersOf(j).length ? helpersOf(j) : (j.svBy && !eq(j.svBy, j.owner) ? [j.svBy] : []);
+  const choice = (v, label) => v ? `<label class="hpi"><input type="radio" name="pick" value="${esc(slInput(v))}"><span><b>${esc(label)}</b><small>${esc(svWhen(v))}</small></span></label>` : '';
+  dialog(`<h3>${again ? '🔁 Reschedule site visit' : '✓ Confirm site visit'} — ${esc(j.ref)}</h3>
+    <p class="small" style="margin-top:0">${esc(j.customer)}${j.site ? ', ' + esc(j.site) : ''} · requested by <b>${esc(j.svBy)}</b>. Everyone on the visit and ${esc(j.svBy)} get a notification and email.</p>
+    <form id="scf">
+      <div class="hpl" style="max-height:none">${choice(j.svReq, 'Preferred')}${choice(j.svAlt, 'Alternative')}
+        <label class="hpi"><input type="radio" name="pick" value="other"><span><b>Another time</b><small><input type="datetime-local" name="other" min="${esc(slInput(Date.now()))}" value="${esc(slInput(j.svAt))}" style="margin-top:4px;width:100%;max-width:260px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;color:var(--ink)"></small></span></label></div>
+      <div class="grid" style="margin-top:10px">
+        <label class="f">Visit lead<select name="lead" required>${ownerOpts('Design', j.owner, 'Choose designer')}</select></label>
+      </div>
+      <div style="margin-top:8px">${helperPicker(curH, j.owner, true)}</div>
+      <label class="f" style="margin-top:8px">Note for the team<textarea name="note" placeholder="e.g. Bring ladder & laser meter. Meet Mr. Perera at the gate."></textarea></label>
+      <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">${again ? 'Save new time' : '✓ Confirm visit'}</button></div></form>`, d => {
+    const f = $('#scf', d), getHelpers = wireHelperPicker(d);
+    const radios = $$('input[name=pick]', d);
+    (radios.find(r => again ? r.value === 'other' : true) || radios[0]).checked = true;
+    f.other.onfocus = () => { radios.find(r => r.value === 'other').checked = true; };
+    f.lead.onchange = () => markLead(d, f.lead.value);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const pick = radios.find(r => r.checked).value;
+      const at = pick === 'other' ? f.other.value : pick;
+      if (!at) return toast('Choose the visit date & time', true);
+      try {
+        const r = await act(() => call('svConfirm', { ref: j.ref, at: fromSlInput(at), lead: f.lead.value, helpers: getHelpers(), note: f.note.value }), again ? 'Visit rescheduled' : 'Visit confirmed — ' + j.svBy + ' notified');
+        mergeJob(r.job);
+        if (r.was && r.was.length) {
+          d.querySelector('.card').innerHTML = `<h3>✅ ${esc(svWhen(r.job.svAt))}</h3><p class="small">Notification and email sent. You can also send WhatsApp messages:</p>
+            <div class="row" style="flex-wrap:wrap;gap:6px">${waButtons(r.was)}<span class="sp"></span><button class="btn out" data-close>Done</button></div>`;
+          $$('[data-close]', d).forEach(x => x.onclick = () => d.remove());
+        } else d.remove();
+        openJob(j.ref);
+      } catch (err) { }
+    };
+  });
+}
+function svDoneDialog(j) {
+  dialog(`<h3>✔ Site visit done — ${esc(j.ref)}</h3>
+    <form id="sdf"><label class="f">What was found on site <span class="req">*</span><textarea name="comment" required placeholder="Roof type & size, shading, DB / meter details, customer requests…"></textarea></label>
+      <div style="margin-top:8px">${filePickerHtml('Attach site photos / sketches')}</div>
+      <p class="small">Next the Design team sends it to Design Jobs for design & BOQ.</p>
+      <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`, d => {
+    const f = $('#sdf', d), docs = wireFilePicker(d);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      try {
+        const files = await docs.get();
+        const r = await act(() => call('svDone', { ref: j.ref, comment: f.comment.value, files }), 'Site visit recorded');
+        mergeJob(r.job); d.remove(); openJob(r.job.ref);
+        if (S.design && !r.job.djRef && (isDesigner() || S.me.role === 'head')) setTimeout(() => designDialog(r.job), 400);
+      } catch (err) { }
+    };
+  });
+}
+function renderSiteVisits(v) {
+  if (S.svForm) return renderSvForm(v);
+  const J = S.jobs.filter(j => j.svState && (isOpen(j) || (j.svState === 'Done' && Date.now() - new Date(j.lastUpdate) < 14 * 864e5)));
+  const wait = J.filter(j => j.svState === 'Requested').sort((a, b) => new Date(a.svReq) - new Date(b.svReq));
+  const conf = J.filter(j => j.svState === 'Confirmed').sort((a, b) => new Date(a.svAt) - new Date(b.svAt));
+  const done = J.filter(j => j.svState === 'Done' && isOpen(j) && j.djStatus !== 'Completed');
+  const sec = (t, list, empty) => `<div class="card"><h3 style="margin-top:0">${t} <span class="small">(${list.length})</span></h3>${list.length ? `<div class="list">${list.map(jobCard).join('')}</div>` : `<p class="small" style="margin:0">${empty}</p>`}</div>`;
+  v.innerHTML = `<div class="row" style="margin-bottom:12px"><div style="flex:1"><h2 style="margin:0">📍 Site visits</h2><p class="small" style="margin:2px 0 0">Sales / Engineering request → Design confirms ✓ → visit → design & BOQ in Design Jobs → back to the requester.</p></div>
+      <button class="btn pri" id="svn">＋ Request site visit</button></div>
+    ${sec('Waiting for Design to confirm', wait, 'No requests waiting.')}
+    ${sec('Confirmed — upcoming', conf, 'No visits booked.')}
+    ${sec('Visited — design & BOQ in progress', done, 'Nothing in design right now.')}`;
+  $('#svn', v).onclick = () => { S.svForm = S.svForm || svBlank(); renderView(); };
+  $$('.job', v).forEach(el => el.onclick = () => openJob(el.dataset.ref));
+}
+function svBlank() {
+  return { customer: '', mobile: '', contact: '', email: '', site: '', existing: '', me: isSales() ? S.me.name : '', category: isSales() ? 'Solar Sales Inquiry' : 'Other', priority: 'P3 Normal', desc: '', equipment: '', channel: isSales() ? 'Salesperson' : 'Technical / Service' };
+}
+function renderSvForm(v) {
+  const d = S.svForm, L = S.lists, meList = L['ME / Owner'] || [];
+  v.innerHTML = `<form id="svf" autocomplete="off">
+    <div class="row" style="margin-bottom:10px"><button type="button" class="btn out sm" id="svb">← Site visits</button><h2 style="margin:0 0 0 6px">📍 Request site visit</h2></div>
+    <div class="card sec"><h3><span class="n">1</span>Customer & site</h3><div class="grid">
+      <label class="f sug">Customer / company <span class="req">*</span><input name="customer" required value="${esc(d.customer)}" placeholder="Type name — matches appear"></label>
+      <label class="f sug">Mobile <span class="req">*</span><input name="mobile" type="tel" inputmode="tel" value="${esc(d.mobile)}"></label>
+      <label class="f">Person to meet on site<input name="contact" value="${esc(d.contact)}"></label>
+      <label class="f">Site / location <span class="req">*</span><input name="site" required value="${esc(d.site)}" placeholder="Address or Google Maps link"></label>
+      <label class="f">Account / ME<select name="me">${opts(meList, d.me, '—')}</select></label>
+      <label class="f">Existing customer?<select name="existing">${opts(L['Yes / No'], d.existing, '—')}</select></label>
+    </div></div>
+    <div class="card sec"><h3><span class="n">2</span>Visit</h3><div class="grid">
+      <label class="f">Category<select name="category" required>${opts(L.Category, d.category)}</select></label>
+      <label class="f">Priority<select name="priority" required>${opts(L.Priority, d.priority)}</select></label>
+      <label class="f full">Purpose / what Design should check <span class="req">*</span><textarea name="desc" required placeholder="e.g. New 20 kW rooftop solar — measure roof, check shading, DB and CEB meter. Joint inspection with engineering.">${esc(d.desc)}</textarea></label>
+      <label class="f">Equipment / system (if any)<input name="equipment" value="${esc(d.equipment)}"></label>
+    </div>
+    <div style="margin-top:10px">${svTimeFields(d.preferred && fromSlInput(d.preferred), d.alternative && fromSlInput(d.alternative))}</div>
+    <p class="small" style="margin:8px 0 0">Goes to the <b>Design Department Head</b>, who confirms the date and who goes. You are notified when it is confirmed ✓.</p></div>
+    <div class="card sec"><h3><span class="n">3</span>Documents (optional)</h3>${filePickerHtml('Attach bill / roof photos')}</div>
+    <div class="row"><button type="button" class="btn out" id="svclr">Clear</button><span class="sp"></span><button class="btn pri" style="min-width:200px">Send to Design</button></div>
+  </form>`;
+  const f = $('#svf', v), docs = wireFilePicker(f);
+  const save = () => new FormData(f).forEach((val, k) => { d[k] = String(val); });
+  f.addEventListener('input', save); f.addEventListener('change', save);
+  suggest(f.customer, 'name', d, f); suggest(f.mobile, 'mobile', d, f);
+  $('#svb', v).onclick = () => { S.svForm = null; renderView(); };
+  $('#svclr', v).onclick = () => { S.svForm = svBlank(); renderView(); };
+  f.onsubmit = async e => {
+    e.preventDefault(); save();
+    try {
+      const files = await docs.get();
+      const job = Object.assign({}, d, { dateRec: slNow().day, timeRec: slNow().time, receivedBy: S.me.name });
+      delete job.preferred; delete job.alternative;
+      const r = await act(() => call('svRequest', { job, preferred: fromSlInput(d.preferred), alternative: fromSlInput(d.alternative), note: '', files }), 'Site visit request sent to Design');
+      mergeJob(r.job); upsertCustLocal(r.job); S.svForm = null; renderView(); openJob(r.job.ref);
+    } catch (err) { }
+  };
 }
 
 // ====== SETTINGS (Head of Support only) ======

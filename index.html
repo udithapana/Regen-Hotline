@@ -162,6 +162,22 @@ label.f .req{color:var(--red)}
 .dialog .card{width:min(520px,100%);max-height:92vh;overflow-y:auto}
 details.more{margin-top:10px}
 details.more summary{cursor:pointer;font-weight:700;color:var(--ink2);padding:6px 0}
+/* helpers picker */
+.hp .hpq{width:100%;max-width:320px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:#fff}
+.hpl{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:#fff}
+.hpd{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--ink2);margin:8px 0 2px}
+.hpi{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;cursor:pointer;border-radius:6px}
+.hpi:hover{background:#f6f8fb}.hpi input{width:18px;height:18px;margin-top:2px;flex:none}
+.hpi span{display:flex;flex-direction:column;line-height:1.25}.hpi small{color:var(--ink2);font-size:12px}
+.hpi.dis{opacity:.5;cursor:default}.hpi i{font-style:normal;font-size:11px;background:#eef2f7;border-radius:6px;padding:0 5px}
+/* documents */
+.fp .btn{cursor:pointer}.fpl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fchip{display:inline-flex;align-items:center;gap:5px;background:#eef4ff;border:1px solid #d5e3ff;border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;max-width:100%}
+.fchip small{color:var(--ink2)}.fchip button{border:0;background:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;color:var(--ink2)}
+.docs{display:flex;flex-direction:column;gap:6px}
+.doc{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.doc .di{font-size:22px}.doc .dn{flex:1;min-width:0;display:flex;flex-direction:column}.doc .dn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc .dn small{color:var(--ink2);font-size:12px}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{position:relative;padding:0 0 12px 18px;border-left:2px solid var(--line);margin-left:6px}
 .tl li::before{content:"";position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--green)}
@@ -293,7 +309,11 @@ function flagOf(j) {
 }
 const isOpen = j => !CLOSED.includes(j.status);
 const staffBy = n => S.staff.find(s => eq(s.name, n));
-function canEdit(j) {
+const helpersOf = j => String((j && j.helpers) || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+const isHelper = j => helpersOf(j).some(n => eq(n, S.me.name));
+function canEdit(j) { return canEditCore(j) || isHelper(j); }
+/** Lead owner / their department / Hotline / Head of Support — can close and hand off. Helpers cannot. */
+function canEditCore(j) {
   const me = S.me;
   if (me.role === 'hotline' || me.role === 'head') return true;
   if ([j.owner, j.me, j.oppMe, j.receivedBy].some(n => eq(n, me.name))) return true;
@@ -719,10 +739,11 @@ function loadOf(name) {
   const js = S.jobs.filter(j => isOpen(j) && eq(j.owner, name)), f = js.map(flagOf);
   return { open: js.length, overdue: f.filter(x => x === 'OVERDUE').length, p1: js.filter(j => j.priority === 'P1 Critical').length,
     fu: f.filter(x => x === 'FOLLOW-UP DUE').length, waiting: js.filter(j => j.targetBy && !j.respondedAt).length,
-    done30: S.jobs.filter(j => !isOpen(j) && eq(j.owner, name) && j.closedDate && Date.now() - new Date(j.closedDate) < 30 * 864e5).length };
+    done30: S.jobs.filter(j => !isOpen(j) && eq(j.owner, name) && j.closedDate && Date.now() - new Date(j.closedDate) < 30 * 864e5).length,
+    helping: S.jobs.filter(j => isOpen(j) && helpersOf(j).some(n => eq(n, name))).length };
 }
 const loadLevel = l => l.overdue > 0 || l.open >= 8 ? 'red' : l.open >= 5 ? 'amb' : 'grn';
-const loadText = l => l.open ? l.open + ' open' + (l.overdue ? ' (' + l.overdue + ' overdue)' : '') : 'no open jobs';
+const loadText = l => (l.open ? l.open + ' open' + (l.overdue ? ' (' + l.overdue + ' overdue)' : '') : 'no open jobs') + (l.helping ? ' · helping on ' + l.helping : '');
 /** Owner <option>s showing each person's workload, lightest marked. */
 function ownerOpts(dept, sel, blank, keep) {
   const names = ownersFor(dept).filter(n => !keep || keep(n));
@@ -735,6 +756,117 @@ function ownerOpts(dept, sel, blank, keep) {
 function ownersFor(dept) {
   return S.staff.filter(s => !dept || inDept(s.depts, dept)).map(s => s.name);
 }
+// ====== HELPERS PICKER (also-assigned people, any department) ======
+function helperPicker(sel, lead, open) {
+  const L = S.lists, depts = (L.Department || []).concat(['Hotline']);
+  const seen = new Set();
+  const groups = depts.map(d => [d, S.staff.filter(s => inDept(s.depts, d) && !seen.has(s.name) && (seen.add(s.name), true))]).filter(g => g[1].length);
+  const chosen = sel.filter(n => !eq(n, lead));
+  return `<details class="more hp" ${open || chosen.length ? 'open' : ''}><summary>Also assign — helpers <span class="hpn">${chosen.length ? '(' + chosen.length + ')' : '(optional)'}</span></summary>
+    <p class="small" style="margin:6px 0">Helpers from any department can see the job, update it, add comments and documents, and get alerts. The lead owner is responsible and closes it.</p>
+    <input class="hpq" type="search" placeholder="Search name…" style="margin-bottom:6px">
+    <div class="hpl">${groups.map(([d, list]) => `<div class="hpg"><div class="hpd">${esc(d)}</div>${list.map(s => {
+      const l = loadOf(s.name), isLead = eq(s.name, lead);
+      return `<label class="hpi ${isLead ? 'dis' : ''}" data-n="${esc(s.name.toLowerCase())}"><input type="checkbox" name="helper" value="${esc(s.name)}" ${chosen.some(n => eq(n, s.name)) ? 'checked' : ''} ${isLead ? 'disabled' : ''}>
+        <span><b>${esc(s.name)}${isLead ? ' <i>lead</i>' : ''}</b><small>${esc(loadText(l))}</small></span></label>`; }).join('')}</div>`).join('')}</div></details>`;
+}
+function wireHelperPicker(root, onChange) {
+  const box = $('.hp', root); if (!box) return () => [];
+  const q = $('.hpq', box);
+  q.oninput = () => { const t = q.value.trim().toLowerCase(); $$('.hpi', box).forEach(x => { x.style.display = !t || x.dataset.n.includes(t) ? '' : 'none'; }); $$('.hpg', box).forEach(g => { g.style.display = $$('.hpi', g).some(x => x.style.display !== 'none') ? '' : 'none'; }); };
+  const get = () => $$('input[name=helper]:checked', box).map(x => x.value);
+  box.addEventListener('change', e => { if (e.target.name !== 'helper') return; e.stopPropagation(); const n = get().length; $('.hpn', box).textContent = n ? '(' + n + ')' : '(optional)'; if (onChange) onChange(get()); });
+  return get;
+}
+/** Grey out the lead in the helper list when the lead changes. */
+function markLead(root, lead) {
+  $$('.hpi', root).forEach(x => { const me = eq(x.querySelector('input').value, lead); x.classList.toggle('dis', me); x.querySelector('input').disabled = me; if (me) x.querySelector('input').checked = false; });
+}
+
+// ====== DOCUMENTS PICKER (photos, PDF, Excel, Word, any file) ======
+const FILE_MAX = 10 * 1048576, FILE_TOTAL = 25 * 1048576, FILE_COUNT = 8;
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const fileIcon = (name, type) => /^image\//.test(type) ? '🖼' : /pdf/i.test(type) || /\.pdf$/i.test(name) ? '📄' : /sheet|excel|csv/i.test(type) || /\.(xlsx?|csv)$/i.test(name) ? '📊' : /word|document/i.test(type) || /\.docx?$/i.test(name) ? '📝' : '📎';
+function filePickerHtml(label) {
+  return `<div class="fp"><div class="row" style="gap:6px">
+      <label class="btn out sm">📎 ${esc(label || 'Attach documents')}<input type="file" multiple hidden class="fpa"></label>
+      <label class="btn out sm">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden class="fpc"></label>
+      <span class="small">Photos, PDF, Excel, Word… up to ${FILE_COUNT} files, 10 MB each</span></div>
+    <div class="fpl"></div></div>`;
+}
+function wireFilePicker(root) {
+  const box = $('.fp', root); if (!box) return { get: async () => [], count: () => 0 };
+  const list = [];
+  const draw = () => { $('.fpl', box).innerHTML = list.map((f, i) => `<span class="fchip">${fileIcon(f.name, f.type)} ${esc(f.name)} <small>${kb(f.size)}</small><button type="button" data-x="${i}" title="Remove">✕</button></span>`).join('');
+    $$('[data-x]', box).forEach(b => b.onclick = () => { list.splice(+b.dataset.x, 1); draw(); }); };
+  const add = async inp => {
+    for (const f of [...inp.files]) {
+      if (list.length >= FILE_COUNT) { toast('Up to ' + FILE_COUNT + ' files at a time', true); break; }
+      let file = f;
+      try { file = await shrinkImage(f); } catch (e) { }
+      if (file.size > FILE_MAX) { toast(f.name + ' is larger than 10 MB', true); continue; }
+      if (list.reduce((a, x) => a + x.size, 0) + file.size > FILE_TOTAL) { toast('Too much at once — attach the rest in another comment (25 MB per save)', true); break; }
+      list.push(file);
+    }
+    inp.value = ''; draw();
+  };
+  $('.fpa', box).onchange = e => add(e.target); $('.fpc', box).onchange = e => add(e.target);
+  return {
+    count: () => list.length,
+    clear: () => { list.length = 0; draw(); },
+    get: () => Promise.all(list.map(f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok({ name: f.name, mime: f.type || 'application/octet-stream', data: String(r.result).split(',')[1] || '' }); r.onerror = () => no(new Error('Could not read ' + f.name)); r.readAsDataURL(f); })))
+  };
+}
+/** Phone photos are resized (longest side 2000 px, JPEG) so they upload quickly; other files are sent as they are. */
+function shrinkImage(f) {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || f.size < 1.2 * 1048576) return Promise.resolve(f);
+  return new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b && b.size < f.size ? ok(new File([b], f.name.replace(/\.(png|webp|heic|heif)$/i, '') .replace(/\.jpe?g$/i, '') + '.jpg', { type: 'image/jpeg' })) : ok(f), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); ok(f); };
+    img.src = url;
+  });
+}
+async function openDoc(ref, f) {
+  try {
+    const r = await act(() => call('file', { ref, id: f.id }));
+    const bin = atob(r.data), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: r.mime }));
+    const dl = `<a class="btn pri" href="${url}" download="${esc(r.name)}">⬇ Download</a>`;
+    if (/^image\//.test(r.mime)) dialog(`<h3 style="word-break:break-all">${esc(r.name)}</h3><img src="${url}" style="max-width:100%;border-radius:8px;display:block;margin:0 auto 10px"><div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button>${dl}</div>`);
+    else if (/pdf/i.test(r.mime) && !matchMedia('(pointer:coarse)').matches) dialog(`<h3 style="word-break:break-all">${esc(r.name)}</h3><iframe src="${url}" style="width:100%;height:65vh;border:1px solid var(--line);border-radius:8px"></iframe><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn out" data-close>Close</button>${dl}</div>`);
+    else dialog(`<h3 style="word-break:break-all">${fileIcon(r.name, r.mime)} ${esc(r.name)}</h3><p class="small">${esc(kb(u8.length))} · ${esc(f.by)} · ${esc(fmt(f.time, true))}</p><div class="row"><span class="sp"></span><button class="btn out" data-close>Close</button><a class="btn out" href="${url}" target="_blank" rel="noopener">Open</a>${dl}</div>`);
+  } catch (e) { }
+}
+function docsHtml(ref, files) {
+  if (!files.length) return '<p class="small" style="margin:0">No documents yet. Attach them with a comment above.</p>';
+  return `<div class="docs">${files.slice().reverse().map(f => `<div class="doc"><span class="di">${fileIcon(f.name, f.type)}</span>
+    <span class="dn"><b>${esc(f.name)}</b><small>${esc(kb(f.kb * 1024))} · ${esc(f.by)} · ${esc(fmt(f.time, true))}${f.comment ? ' · ' + esc(f.comment.slice(0, 80)) : ''}</small></span>
+    <button type="button" class="btn out sm" data-doc="${esc(f.id)}">Open</button>${eq(f.by, S.me.name) || ['head', 'hotline'].includes(S.me.role) ? `<button type="button" class="btn out sm" data-docx="${esc(f.id)}" title="Remove">🗑</button>` : ''}</div>`).join('')}</div>`;
+}
+function wireDocs(ov, ref, files) {
+  $$('[data-doc]', ov).forEach(b => b.onclick = () => openDoc(ref, files.find(f => f.id === b.dataset.doc)));
+  $$('[data-docx]', ov).forEach(b => b.onclick = () => {
+    const f = files.find(x => x.id === b.dataset.docx);
+    dialog(`<h3>Remove document?</h3><p>${esc(f.name)} will be removed from ${esc(ref)}.</p><div class="row"><span class="sp"></span><button class="btn out" data-close>Cancel</button><button class="btn red" id="dx">Remove</button></div>`, d => {
+      $('#dx', d).onclick = async () => { try { const r = await act(() => call('fileDel', { ref, id: f.id }), 'Removed'); d.remove(); const j = S.jobs.find(x => x.ref === ref); if (j) j.files = r.files.length || ''; showDocs(ov, ref, r.files); } catch (e) { } };
+    });
+  });
+}
+function showDocs(ov, ref, files) {
+  const el = $('#docs', ov); if (!el || S.openRef !== ref) return;
+  el.innerHTML = docsHtml(ref, files);
+  const h = $('#docsN', ov); if (h) h.textContent = files.length ? '(' + files.length + ')' : '';
+  wireDocs(ov, ref, files);
+}
+const waButtons = was => (was || []).map(w => `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(w.number, w.text))}">WhatsApp ${esc(w.name)}${w.helper ? ' (helper)' : ''}</a>`).join('');
+
 function renderNew(v) {
   if (S.created) return renderCreated(v);
   const d = S.draft || (S.draft = blankDraft());
@@ -770,9 +902,10 @@ function renderNew(v) {
     <div class="card sec"><h3><span class="n">4</span>Assign</h3>
       <div class="grid">
         <label class="f">Department<select name="dept">${opts(L.Department, d.dept, 'Assign later')}</select></label>
-        <label class="f">Owner<select name="owner">${ownerOpts(d.dept, d.owner, d.dept ? 'Choose owner' : '—')}</select></label>
+        <label class="f">Lead owner<select name="owner">${ownerOpts(d.dept, d.owner, d.dept ? 'Choose owner' : '—')}</select></label>
         <div class="full" id="tgt"></div>
       </div>
+      <div id="nhp">${helperPicker(d.helpers || [], d.owner)}</div>
       <details class="more" ${d.opp === 'Yes' ? 'open' : ''}><summary>${P().seeOpp ? 'Sales opportunity & follow-up' : 'Follow-up'} (optional)</summary>
         <div class="grid" style="margin-top:6px">
           ${P().seeOpp ? `<label class="f">Opportunity?<select name="opp">${opts(L['Yes / No'], d.opp, '—')}</select></label>
@@ -783,15 +916,19 @@ function renderNew(v) {
           <label class="f">Next follow-up date<input type="date" name="followUp" value="${esc(d.followUp)}"></label>
         </div></details>
     </div>
+    <div class="card sec"><h3><span class="n">5</span>Documents (optional)</h3>${filePickerHtml('Attach documents / photos')}</div>
     <div class="row"><button type="button" class="btn out" id="clr">Clear form</button><span class="sp"></span><button class="btn pri" style="min-width:180px">Create job</button></div>
   </form>`;
   const f = $('#nf');
-  const save = () => { new FormData(f).forEach((val, k) => { d[k] = String(val); }); };
+  const save = () => { new FormData(f).forEach((val, k) => { if (k !== 'helper') d[k] = String(val); }); };
+  const getHelpers = wireHelperPicker(f, h => { d.helpers = h; });
+  const docs = wireFilePicker(f);
   f.addEventListener('input', save);
   f.addEventListener('change', e => {
     save();
     if (e.target.name === 'dept') { d.owner = ''; f.owner.innerHTML = ownerOpts(d.dept, '', d.dept ? 'Choose owner' : '—'); }
     if (e.target.name === 'owner' && d.owner && !d.dept) { const s = staffBy(d.owner); d.dept = (s && s.depts.find(x => x !== 'Hotline')) || ''; f.dept.value = d.dept; f.owner.innerHTML = ownerOpts(d.dept, d.owner, 'Choose owner'); }
+    if (e.target.name === 'owner' || e.target.name === 'dept') { markLead(f, d.owner); d.helpers = getHelpers(); }
     if (e.target.name === 'opp' && d.opp === 'Yes' && !d.oppMe && d.me) { d.oppMe = d.me; f.oppMe.value = d.me; }
     showTarget(); dupeCheck();
   });
@@ -802,8 +939,11 @@ function renderNew(v) {
     ev.preventDefault(); save();
     if (!d.mobile && !d.contact) return toast('Give a mobile number or contact person', true);
     if (d.dept && !d.owner) return toast('Choose the owner for ' + d.dept + ', or set Department to "Assign later"', true);
+    const helpers = getHelpers();
+    if (helpers.length && !d.owner) return toast('Choose the lead owner before adding helpers', true);
     try {
-      const r = await act(() => call('create', { job: d }));
+      const files = await docs.get();
+      const r = await act(() => call('create', { job: Object.assign({}, d, { helpers }), files }));
       mergeJob(r.job);
       upsertCustLocal(r.job);
       S.created = r; S.draft = null; renderNew(v); window.scrollTo(0, 0);
@@ -876,9 +1016,9 @@ function renderCreated(v) {
     <div class="small">Job created</div>
     <div class="big">${esc(job.ref)}</div>
     <div>${esc(job.customer)} · <span class="pill ${prioClass(job.priority)}">${esc(job.priority)}</span></div>
-    <p class="small">${job.owner ? `Assigned to <b>${esc(job.owner)}</b> (${esc(job.dept)}) — respond by ${esc(fmt(job.targetBy))}. Phone notification and email sent.` : 'Not assigned yet — assign it from the job.'}</p>
-    <div class="row" style="justify-content:center;margin:14px 0">
-      ${wa ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(wa.number, wa.text))}">WhatsApp ${esc(wa.name)}</a>` : ''}
+    <p class="small">${job.owner ? `Assigned to <b>${esc(job.owner)}</b> (${esc(job.dept)})${helpersOf(job).length ? ' with helpers <b>' + esc(helpersOf(job).join(', ')) + '</b>' : ''} — respond by ${esc(fmt(job.targetBy))}. Phone notification and email sent.` : 'Not assigned yet — assign it from the job.'}${job.files ? ' 📎 ' + esc(job.files) + ' document' + (job.files == 1 ? '' : 's') + ' attached.' : ''}</p>
+    <div class="row" style="justify-content:center;margin:14px 0;flex-wrap:wrap">
+      ${S.created.was ? waButtons(S.created.was) : wa ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(wa.number, wa.text))}">WhatsApp ${esc(wa.name)}</a>` : ''}
       ${cust ? `<a class="btn out" target="_blank" rel="noopener" href="${esc(waLink(cust, ackText(job)))}">Send ref no. to customer</a>` : ''}
     </div>
     <div class="row" style="justify-content:center"><button class="btn out" id="oj">Open job</button><button class="btn pri" id="nj">＋ New job</button></div>
@@ -901,7 +1041,7 @@ function inScope(j, sc) {
   const me = S.me.name, open = isOpen(j), fl = flagOf(j);
   switch (sc) {
     case 'attention': return open && (j.priority === 'P1 Critical' || fl === 'OVERDUE' || fl === 'FOLLOW-UP DUE' || j.category === 'Complaint / Escalation' || !j.owner);
-    case 'mine': return open && eq(j.owner, me);
+    case 'mine': return open && (eq(j.owner, me) || helpersOf(j).some(n => eq(n, me)));
     case 'accounts': return open && (eq(j.me, me) || eq(j.oppMe, me));
     case 'dept': return open && inDept(S.me.depts, j.dept);
     case 'unassigned': return open && !j.owner;
@@ -972,7 +1112,7 @@ function jobCard(j) {
     <div class="t"><span class="ref">${esc(j.ref)}</span><span class="pill ${prioClass(j.priority)}">${esc(j.priority)}</span><span class="pill ${statClass(j.status)}">${esc(j.status)}</span>${fl === 'OVERDUE' ? '<span class="pill f-OVERDUE">OVERDUE</span>' : fl === 'FOLLOW-UP DUE' ? '<span class="pill f-FOLLOW">FOLLOW-UP</span>' : ''}${j.djRef ? `<span class="pill" title="Design Jobs">✏ ${esc(j.djRef)} ${esc(j.djStatus)}</span>` : ''}</div>
     <div class="cu">${esc(j.customer)}${j.site ? `<span class="small" style="font-weight:400"> · ${esc(j.site)}</span>` : ''}</div>
     <div class="d">${esc(j.category)} — ${esc(j.desc)}</div>
-    <div class="b">${j.owner ? `👤 <b>${esc(j.owner)}</b> ${esc(j.dept)}` : '<b class="od">Not assigned</b>'}<span class="sp"></span>${when}</div>
+    <div class="b">${j.owner ? `👤 <b>${esc(j.owner)}</b> ${esc(j.dept)}${helpersOf(j).length ? ` <span class="small" title="${esc(helpersOf(j).join(', '))}">+ ${esc(helpersOf(j).length === 1 ? helpersOf(j)[0] : helpersOf(j).length + ' helpers')}</span>` : ''}` : '<b class="od">Not assigned</b>'}${j.files ? ` <span class="small" title="Documents">📎${esc(j.files)}</span>` : ''}<span class="sp"></span>${when}</div>
     ${j.latest ? `<div class="b" style="margin-top:4px">💬 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(j.latest)}</span></div>` : ''}
   </div>`;
 }
@@ -988,8 +1128,12 @@ async function openJob(ref) {
   ov.innerHTML = `<div class="sheet">${jobHtml(j)}</div>`;
   document.body.style.overflow = 'hidden';
   wireJob(ov, j);
-  try { const log = await call('log', { ref }); const el = $('#hist', ov); if (el && S.openRef === ref) el.innerHTML = histHtml(log); }
-  catch (e) { const el = $('#hist', ov); if (el) el.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
+  try {
+    const r = await call('log', { ref }); const el = $('#hist', ov);
+    const log = Array.isArray(r) ? r : r.log, files = Array.isArray(r) ? [] : (r.files || []);
+    if (el && S.openRef === ref) { el.innerHTML = histHtml(log); showDocs(ov, ref, files); }
+  }
+  catch (e) { const el = $('#hist', ov); if (el) el.innerHTML = `<p class="small">${esc(e.message)}</p>`; const dd = $('#docs', ov); if (dd) dd.innerHTML = ''; }
 }
 function closeJob() {
   const ov = $('.ov'); if (ov) ov.remove();
@@ -1019,7 +1163,7 @@ function jobHtml(j) {
       ${j.mobile ? `<a class="btn out sm" href="tel:${esc(String(j.mobile).replace(/[^\d+]/g, ''))}">📞 Call</a>` : ''}
       ${cust ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(cust, ackText(j)))}">WhatsApp customer</a>` : ''}
       ${owner && owner.wa && !eq(owner.name, S.me.name) ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(waLink(owner.wa, `Regen360° job *${j.ref}* — ${j.customer}${j.site ? ', ' + j.site : ''}\n${j.category}: ${j.desc}\nStatus: ${j.status}${j.targetBy && !j.respondedAt ? '\nRespond by ' + fmt(j.targetBy) : ''}\n${location.origin + location.pathname}#${j.ref}`))}">WhatsApp ${esc(j.owner)}</a>` : ''}
-      ${ed && isOpen(j) ? `<button class="btn navy sm" id="ho">${j.owner ? '⇄ Hand off' : '👤 Assign'}</button>` : ''}
+      ${(canEditCore(j) || eq(j.owner, S.me.name)) && isOpen(j) ? `<button class="btn navy sm" id="ho">${j.owner ? '⇄ Hand off / add people' : '👤 Assign'}</button>` : ''}
       ${canDesign ? `<button class="btn out sm" id="dz">✏ Send to Design</button>` : ''}
     </div>
 
@@ -1031,7 +1175,8 @@ function jobHtml(j) {
     </dl></div>
 
     <div class="card sec"><h3>Assignment</h3><dl class="dl">
-      ${j.owner ? dlRow('Owner', `<b>${esc(j.owner)}</b> · ${esc(j.dept)}`) : '<dt>Owner</dt><dd class="od">Not assigned yet</dd>'}
+      ${j.owner ? dlRow('Lead owner', `<b>${esc(j.owner)}</b> · ${esc(j.dept)}`) : '<dt>Owner</dt><dd class="od">Not assigned yet</dd>'}
+      ${helpersOf(j).length ? dlRow('Helpers', helpersOf(j).map(n => { const s = staffBy(n); return `<b>${esc(n)}</b>${s ? ' <span class="small">' + esc(s.depts.filter(x => x !== 'Hotline').join(', ')) + '</span>' : ''}`; }).join(' · ')) : ''}
       ${dlRow('Assigned', esc(fmt(j.assignedAt, true)))}
       ${j.targetBy ? dlRow('Respond by', esc(fmt(j.targetBy, true)) + (j.respondedAt ? ` <span class="pill s-Resolved">responded ${esc(fmt(j.respondedAt))}</span>` : isOpen(j) ? ` <span class="${fl === 'OVERDUE' ? 'od' : 'small'}">(${esc(rel(j.targetBy))})</span>` : '')) : ''}
       ${dlRow('Last update', esc(fmt(j.lastUpdate, true)) + (j.updatedBy ? ' · ' + esc(j.updatedBy) : ''))}
@@ -1044,11 +1189,13 @@ function jobHtml(j) {
     <form id="uf" class="card sec" autocomplete="off">
       <h3>${ed ? 'Update' : 'Add a comment'}</h3>
       ${ed ? `<div class="grid">
-        <label class="f">Status<select name="status">${opts(L.Status, j.status)}</select></label>
+        <label class="f">Status<select name="status">${opts(canEditCore(j) || CLOSED.includes(j.status) ? L.Status : L.Status.filter(x => !CLOSED.includes(x)), j.status)}</select></label>
         <label class="f">Next follow-up date<input type="date" name="followUp" value="${esc(j.followUp)}"></label>
         <label class="f full">Next action<input name="nextAction" value="${esc(j.nextAction)}" placeholder="What happens next, and who does it"></label>
       </div>` : `<p class="small" style="margin-top:0">You can comment; the owner, account ME, their department, Hotline or Head of Support can change the job.</p>`}
+      ${ed && !canEditCore(j) ? '<p class="small" style="margin:8px 0 0">You are a <b>helper</b> on this job — you can update and comment; the lead owner closes it.</p>' : ''}
       <label class="f" style="margin-top:10px">Action taken / comment<textarea name="comment" placeholder="${ed ? 'What did you do? e.g. Called customer, site visit fixed for Thursday 2 pm' : 'Your comment'}"></textarea></label>
+      <div style="margin-top:8px">${filePickerHtml('Attach documents')}</div>
       ${j.latest ? `<div class="hint">Latest: ${esc(j.latest)}</div>` : ''}
       ${ed ? `<div id="closeBox" style="display:${CLOSED.includes(j.status) ? 'block' : 'none'}"><div class="grid" style="margin-top:10px">
           <label class="f full">Resolution <span class="req">*</span><textarea name="resolution" placeholder="How was it resolved?">${esc(j.resolution)}</textarea></label>
@@ -1078,27 +1225,32 @@ function jobHtml(j) {
       <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" style="min-width:150px">Save</button></div>
     </form>
 
+    <div class="card sec"><h3>Documents <span id="docsN" class="small"></span></h3><div id="docs"><p class="small">Loading…</p></div></div>
     <div class="card sec"><h3>History</h3><div id="hist"><p class="small">Loading…</p></div></div>
   </div>`;
 }
 function wireJob(ov, j) {
   $('#xj', ov).onclick = closeJob;
   const f = $('#uf', ov);
+  const docs = wireFilePicker(f);
   if (f.status) f.status.onchange = () => { $('#closeBox', ov).style.display = CLOSED.includes(f.status.value) ? 'block' : 'none'; };
   f.onsubmit = async ev => {
     ev.preventDefault();
     const fd = new FormData(f);
+    [...fd.keys()].filter(k => f.elements[k] && f.elements[k].type === 'file').forEach(k => fd.delete(k));
+    fd.delete('');
     const comment = String(fd.get('comment') || '').trim();
     fd.delete('comment');
     const changes = {};
     fd.forEach((val, k) => { val = String(val).trim(); if (val !== String(j[k] === undefined || j[k] === null ? '' : j[k])) changes[k] = val; });
-    if (!Object.keys(changes).length && !comment) return toast('Nothing changed', true);
+    if (!Object.keys(changes).length && !comment && !docs.count()) return toast('Nothing changed', true);
     if (changes.status && CLOSED.includes(changes.status)) {
       if (!(changes.resolution || j.resolution)) return toast('Enter the resolution', true);
       if (!(changes.informed || j.informed)) return toast('Select "Customer informed?"', true);
     }
     try {
-      const r = await act(() => call('update', { ref: j.ref, changes, comment }), 'Saved');
+      const files = await docs.get();
+      const r = await act(() => call('update', { ref: j.ref, changes, comment, files }), files.length ? 'Saved with ' + files.length + ' document' + (files.length === 1 ? '' : 's') : 'Saved');
       mergeJob(r.job); openJob(j.ref);
       if (r.fb) feedbackAskDialog(r.fb, r.job.contact || r.job.customer);
     } catch (e) { }
@@ -1109,26 +1261,42 @@ function wireJob(ov, j) {
   if (fa) fa.onclick = async () => { try { const r = await act(() => call('fbLink', { ref: j.ref })); mergeJob(r.job); openJob(j.ref); feedbackAskDialog(r.fb, j.contact || j.customer); } catch (e) { } };
 }
 function handoffDialog(j) {
-  const L = S.lists;
-  dialog(`<h3>${j.owner ? 'Hand off ' + esc(j.ref) : 'Assign ' + esc(j.ref)}</h3>
-    ${j.owner ? `<p class="small" style="margin-top:0">Now with <b>${esc(j.owner)}</b> (${esc(j.dept)}). The new owner gets a phone notification and email, and a new response target starts.</p>` : ''}
+  const L = S.lists, cur = helpersOf(j);
+  dialog(`<h3>${j.owner ? 'Hand off / add people — ' + esc(j.ref) : 'Assign ' + esc(j.ref)}</h3>
+    ${j.owner ? `<p class="small" style="margin-top:0">Now with <b>${esc(j.owner)}</b> (${esc(j.dept)})${cur.length ? ' + ' + esc(cur.join(', ')) : ''}. Keep the same lead to only add or remove helpers. A new lead gets a new response target.</p>` : '<p class="small" style="margin-top:0">Choose the lead owner, and add helpers from any department if more people are needed.</p>'}
     <form id="hf"><div class="grid">
-      <label class="f">Department<select name="dept" required>${opts(L.Department, '', 'Choose')}</select></label>
-      <label class="f">Owner<select name="owner" required><option value="">Choose department first</option></select></label>
-      <label class="f full">Note for the new owner<textarea name="note" placeholder="e.g. Need replacement DC isolator — please arrange from supplier"></textarea></label>
-    </div><div id="htg" class="hint"></div>
-    <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri">${j.owner ? 'Hand off' : 'Assign'}</button></div></form>`, d => {
+      <label class="f">Lead department<select name="dept" required>${opts(L.Department, j.dept || '', 'Choose')}</select></label>
+      <label class="f">Lead owner<select name="owner" required>${j.dept ? ownerOpts(j.dept, j.owner, 'Choose owner') : '<option value="">Choose department first</option>'}</select></label>
+    </div>
+    <div id="hhp" style="margin-top:8px">${helperPicker(cur, j.owner, true)}</div>
+    <label class="f" style="margin-top:8px">Note for them<textarea name="note" placeholder="e.g. Service: site visit Thursday. Procurement: arrange replacement DC isolator. Finance: raise the invoice."></textarea></label>
+    <div style="margin-top:8px">${filePickerHtml('Attach documents')}</div>
+    <div id="htg" class="hint"></div>
+    <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn out" data-close>Cancel</button><button class="btn pri" id="hgo">${j.owner ? 'Save' : 'Assign'}</button></div></form>`, d => {
     const f = $('#hf', d);
-    f.dept.onchange = () => { f.owner.innerHTML = ownerOpts(f.dept.value, '', 'Choose owner', n => !(eq(n, j.owner) && f.dept.value === j.dept)); };
-    f.owner.onchange = () => { const h = S.hours[j.priority] || 24; $('#htg', d).textContent = f.owner.value ? `${f.owner.value} must respond by ${fmt(Date.now() + h * 36e5)}` : ''; };
+    const getHelpers = wireHelperPicker(d, () => tgt());
+    const docs = wireFilePicker(d);
+    const tgt = () => {
+      const h = S.hours[j.priority] || 24, same = eq(f.owner.value, j.owner) && f.dept.value === j.dept, hs = getHelpers();
+      $('#htg', d).textContent = !f.owner.value ? '' : (same ? 'Same lead — the response target stays.' : `${f.owner.value} must respond by ${fmt(Date.now() + h * 36e5)}.`) + (hs.length ? ' Helpers: ' + hs.join(', ') + '.' : '');
+    };
+    f.dept.onchange = () => { f.owner.innerHTML = ownerOpts(f.dept.value, f.dept.value === j.dept ? j.owner : '', 'Choose owner'); markLead(d, f.owner.value); tgt(); };
+    f.owner.onchange = () => { markLead(d, f.owner.value); tgt(); };
+    tgt();
     f.onsubmit = async ev => {
       ev.preventDefault();
+      const helpers = getHelpers();
       try {
-        const r = await act(() => call('handoff', { ref: j.ref, dept: f.dept.value, owner: f.owner.value, note: f.note.value }), (j.owner ? 'Handed to ' : 'Assigned to ') + f.owner.value);
+        const files = await docs.get();
+        const same = eq(f.owner.value, j.owner) && f.dept.value === j.dept;
+        const r = await act(() => call('handoff', { ref: j.ref, dept: f.dept.value, owner: f.owner.value, note: f.note.value, helpers, files }),
+          same ? 'Helpers updated' : (j.owner ? 'Handed to ' : 'Assigned to ') + f.owner.value + (helpers.length ? ' + ' + helpers.length + ' helper' + (helpers.length === 1 ? '' : 's') : ''));
         mergeJob(r.job);
-        if (r.wa) {
-          d.querySelector('.card').innerHTML = `<h3>${esc(r.job.owner)} has been notified</h3><p class="small">Phone notification and email sent. You can also send a WhatsApp message:</p>
-            <div class="row"><a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(r.wa.number, r.wa.text))}">WhatsApp ${esc(r.wa.name)}</a><span class="sp"></span><button class="btn out" data-close>Done</button></div>`;
+        const was = r.was || (r.wa ? [r.wa] : []);
+        if (was.length) {
+          d.querySelector('.card').innerHTML = `<h3>Notified</h3><p class="small">Phone notification and email sent to ${esc(was.map(w => w.name).join(', '))}. You can also send WhatsApp messages:</p>
+            <div class="row" style="flex-wrap:wrap;gap:6px">${waButtons(was)}<span class="sp"></span><button class="btn out" data-close>Done</button></div>`;
+          $$('[data-close]', d).forEach(b => b.onclick = () => d.remove());
         } else d.remove();
         openJob(j.ref);
       } catch (e) { }
@@ -1507,7 +1675,7 @@ const XL_COLS = [ // [key, header, width, type]
   ['oppValue', 'Estimated Opportunity Value (LKR)', 13.2, 'num'], ['pipelineRef', 'Sales Pipeline Ref', 18], ['resolution', 'Resolution', 34], ['informed', 'Customer Informed?', 17],
   ['closedDate', 'Closed Date', 17, 'dt'], ['closedBy', 'Closed By', 18], ['_age', 'Ageing (Days)', 13, 'int'], ['_flag', 'Overdue Flag', 17],
   ['djRef', 'Design Job Ref', 15], ['djStatus', 'Design Status', 14], ['respondedAt', 'First Response At', 18, 'dt'],
-  ['fbAt', 'Feedback Received', 18, 'dt'], ['fbOverall', 'Feedback Overall (1-5)', 13, 'num'], ['fbSpeed', 'Feedback Speed (1-5)', 13, 'num'], ['fbComment', 'Feedback Comment', 36]
+  ['fbAt', 'Feedback Received', 18, 'dt'], ['fbOverall', 'Feedback Overall (1-5)', 13, 'num'], ['fbSpeed', 'Feedback Speed (1-5)', 13, 'num'], ['fbComment', 'Feedback Comment', 36], ['helpers', 'Helpers (Also Assigned)', 24], ['files', 'Documents', 11, 'num']
 ];
 function xlVal(j, c) {   // dates are written as Sri Lanka clock time
   if (c[0] === '_age') return ageDays(j);
